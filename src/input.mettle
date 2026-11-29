@@ -1,19 +1,12 @@
-// Input: bytes from the terminal to key, mouse and paste events.
-//
-// Handles plain UTF-8 text, C0 control keys (Ctrl+letter), Alt as an ESC
-// prefix, CSI and SS3 keys with xterm modifier parameters ("CSI 1;5A" is
-// Ctrl+Up), the "CSI n ~" keys (Insert, Delete, Page Up/Down, F5-F12),
-// kitty's "CSI code;mods u", SGR mouse reports ("CSI < b;x;y M/m", xterm
-// mode 1006), focus reports and bracketed paste (mode 2004). The parser is a
-// pure function of the bytes, so it can be tested and fuzzed without a
-// terminal. Bad or unknown sequences are dropped, never a crash.
+// Input: bytes from the terminal to key, mouse, paste and focus events.
+// Handles UTF-8, C0 and Alt keys, CSI and SS3 keys with xterm modifiers, kitty CSI u, SGR mouse (1006), focus and paste (2004).
+// The parser is a pure function of the bytes; bad or unknown sequences are dropped.
 
 import "std/mem";
 import "std/conv";
 import "render";
 import "width";
 
-// Event kinds.
 export const TUI_EV_NONE = 0;
 export const TUI_EV_KEY = 1;
 export const TUI_EV_MOUSE = 2;
@@ -47,7 +40,6 @@ export const TUI_MOD_ALT = 2;
 export const TUI_MOD_CTRL = 4;
 export const TUI_MOD_META = 8;
 
-// Mouse buttons and actions.
 export const TUI_BTN_LEFT = 0;
 export const TUI_BTN_MIDDLE = 1;
 export const TUI_BTN_RIGHT = 2;
@@ -71,9 +63,9 @@ export struct TuiEvent {
   y: int32;
   button: int32;
   action: int32;
-  w: int32;        // new size for TUI_EV_RESIZE
+  w: int32;
   h: int32;
-  timer: int32;    // timer id for TUI_EV_TIMER
+  timer: int32;
   focus: bool;     // gained (true) or lost focus
   text: string;    // pasted text; valid until the next event is read
 }
@@ -102,7 +94,6 @@ export fn tui_input_free(in: TuiInput*) {
   free(in);
 }
 
-// How many bytes the input buffer can still take.
 export fn tui_input_room(in: TuiInput*) -> int64 {
   return TUI_IN_CAP - in->len;
 }
@@ -357,7 +348,6 @@ fn tui_parse_one(in: TuiInput*, p: uint8*, n: int64, ev: TuiEvent*, force: bool)
     tui_ev_key(ev, TUI_KEY_ESC, 0, 0);
     return 1;
   }
-  // ESC then a key: that key with Alt.
   var used: int64 = tui_parse_plain(p + 1, n - 1, ev, force);
   if (used == 0) { return 0; }
   ev->mods = ev->mods | TUI_MOD_ALT;
@@ -382,9 +372,8 @@ fn tui_find_paste_end(p: uint8*, n: int64) -> int64 {
   return -1;
 }
 
-// Takes the next event from the buffer. Returns false when there is none
-// yet. With force, a lone ESC or a cut-off sequence is taken as it is
-// (call it that way once no more bytes have arrived for a short while).
+// Takes the next event; false when none is ready. With force, a lone ESC or a cut-off sequence is
+// taken as it is (call once no bytes have arrived for a short while).
 export fn tui_input_next(in: TuiInput*, ev: TuiEvent*, force: bool) -> bool {
   tui_ev_clear(ev);
   while (in->len > 0 || in->in_paste) {

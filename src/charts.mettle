@@ -1,7 +1,4 @@
-// Charts: gauges, btop-style meters, sparklines, a braille canvas and line
-// graphs. Bars use the eighth blocks U+2581-U+2588 (up) and U+2589-U+258F
-// (left), and the canvas uses braille patterns U+2800-U+28FF, 2 by 4 dots
-// per cell, as drawille, ratatui and btop do.
+// Charts: gauges, meters, sparklines, a braille canvas and line graphs.
 
 import "std/mem";
 import "types";
@@ -16,9 +13,8 @@ fn tui_clamp01(v: float64) -> float64 {
   return v;
 }
 
-// A horizontal gauge filled to ratio (0 to 1) with eighth-cell precision,
-// with an optional label centred on it. fill is the bar colour, empty the
-// colour of the rest; label_fg is the label's text colour.
+// A horizontal gauge filled to ratio (0 to 1) with eighth-cell precision and an optional centred label.
+// fill is the bar colour, empty the rest, label_fg the label text.
 export fn tui_gauge(b: TuiBuf*, r: TuiRect, ratio: float64, label: string, fill: uint32, empty: uint32, label_fg: uint32) {
   if (r.w <= 0 || r.h <= 0) { return; }
   var eighths: int64 = (int64)(tui_clamp01(ratio) * (float64)r.w * 8.0 + 0.5);
@@ -53,9 +49,8 @@ export fn tui_gauge(b: TuiBuf*, r: TuiRect, ratio: float64, label: string, fill:
   }
 }
 
-// A one-row meter like btop's: ratio of the cells hold a mark, each coloured
-// by its place along the gradient stops; the rest hold the mark in
-// empty_fg. mark 0 means U+25A0 (black square).
+// A one-row meter: ratio of the cells hold a mark coloured along the gradient stops, the rest empty_fg.
+// mark 0 means U+25A0 (black square).
 export fn tui_meter(b: TuiBuf*, r: TuiRect, ratio: float64, stops: uint32[], empty_fg: uint32, mark: int32) {
   if (r.w <= 0 || r.h <= 0) { return; }
   if (mark == 0) { mark = 0x25A0; }
@@ -83,10 +78,8 @@ fn tui_auto_max(values: float64[]) -> float64 {
   return m;
 }
 
-// Vertical bars, newest value at the right, one value per column, r.h rows
-// tall with eighth-cell steps. max <= 0 means the largest value. With
-// stops, rows are coloured along the gradient from bottom to top;
-// otherwise fg is used.
+// Vertical bars, newest value at the right, one per column, r.h rows tall in eighth steps.
+// max <= 0 means the largest value. With stops, rows are coloured bottom to top; otherwise fg.
 export fn tui_sparkline(b: TuiBuf*, r: TuiRect, values: float64[], max: float64, fg: uint32, stops: uint32[]) {
   if (r.w <= 0 || r.h <= 0) { return; }
   if (max <= 0.0) { max = tui_auto_max(values); }
@@ -148,7 +141,6 @@ export fn tui_canvas_clear(c: TuiCanvas*) {
   memset(c->colors, 0, n * 4);
 }
 
-// Dot size of the canvas.
 export fn tui_canvas_w(c: TuiCanvas*) -> int32 { return c->cw * 2; }
 export fn tui_canvas_h(c: TuiCanvas*) -> int32 { return c->ch * 4; }
 
@@ -196,9 +188,8 @@ export fn tui_canvas_draw(b: TuiBuf*, c: TuiCanvas*, x: int32, y: int32, bg: uin
   }
 }
 
-// Graph modes.
-export const TUI_GRAPH_BRAILLE = 0;   // lines of braille dots
-export const TUI_GRAPH_BLOCK = 1;     // filled bars of eighth blocks
+export const TUI_GRAPH_BRAILLE = 0;
+export const TUI_GRAPH_BLOCK = 1;
 export const TUI_GRAPH_FILL = 2;      // add to BRAILLE: fill below the line
 
 // One line on a graph. With stops, dots are coloured by height along the
@@ -221,10 +212,8 @@ fn tui_series_color(s: TuiSeries, t: int32) -> uint32 {
   return s.color;
 }
 
-// A graph of one or more series over r, newest value at the right, scaled
-// from lo (bottom) to hi (top). In braille mode each dot column is one
-// value and points are joined by lines; in block mode each cell column is
-// one value. Later series draw over earlier ones.
+// A graph of one or more series over r, newest at the right, scaled from lo (bottom) to hi (top).
+// Braille mode takes one value per dot column joined by lines, block mode one per cell column. Later series draw over earlier.
 export fn tui_graph(b: TuiBuf*, r: TuiRect, series: TuiSeries[], lo: float64, hi: float64, mode: int32) {
   if (r.w <= 0 || r.h <= 0) { return; }
   if ((mode & TUI_GRAPH_BLOCK) != 0) {
@@ -268,7 +257,6 @@ export fn tui_graph(b: TuiBuf*, r: TuiRect, series: TuiSeries[], lo: float64, hi
 
 fn tui_max1(v: int32) -> int32 { if (v < 1) { return 1; } return v; }
 
-// Joins two neighbouring points, colouring each dot by its own height.
 fn tui_graph_join(cv: TuiCanvas*, s: TuiSeries, x0: int32, y0: int32, x1: int32, y1: int32, rowc: uint32*) {
   if (s.stops.length == (uint64)0) {
     tui_canvas_line(cv, x0, y0, x1, y1, s.color);

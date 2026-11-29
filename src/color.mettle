@@ -1,11 +1,9 @@
-// Colours: making them, mixing them, and bringing true colour down to the
-// 256 or 16 colours a terminal can show.
+// Colours: making, mixing and bringing true colour down to 256 or 16.
 
 import "std/core";
 import "std/env";
 import "types";
 
-// What the terminal can show.
 export const TUI_DEPTH_16 = 1;
 export const TUI_DEPTH_256 = 2;
 export const TUI_DEPTH_TRUE = 3;
@@ -32,7 +30,6 @@ export fn tui_rgb(r: int32, g: int32, b: int32) -> uint32 {
   return TUI_KIND_RGB | ((uint32)(r & 255) << 16) | ((uint32)(g & 255) << 8) | (uint32)(b & 255);
 }
 
-// 0xRRGGBB to a colour.
 export fn tui_hex(v: uint32) -> uint32 {
   return TUI_KIND_RGB | (v & (uint32)0xFFFFFF);
 }
@@ -46,7 +43,6 @@ export fn tui_color_r(c: uint32) -> int32 { return (int32)((c >> 16) & (uint32)2
 export fn tui_color_g(c: uint32) -> int32 { return (int32)((c >> 8) & (uint32)255); }
 export fn tui_color_b(c: uint32) -> int32 { return (int32)(c & (uint32)255); }
 
-// The xterm palette as RGB, for mixing and for downgrading.
 const TUI_BASE16: uint32[16] = [
   0x000000, 0xCD0000, 0x00CD00, 0xCDCD00, 0x0000EE, 0xCD00CD, 0x00CDCD, 0xE5E5E5,
   0x7F7F7F, 0xFF0000, 0x00FF00, 0xFFFF00, 0x5C5CFF, 0xFF00FF, 0x00FFFF, 0xFFFFFF
@@ -80,8 +76,7 @@ fn tui_cube_step(v: int32) -> int32 {
   return (v - 35) / 40;
 }
 
-// The nearest xterm 256 colour: the best of the 6x6x6 cube and the grey
-// ramp, the method tmux uses (colour_find_rgb).
+// The nearest xterm 256 colour, by the method of tmux colour_find_rgb.
 export fn tui_rgb_to_256(c: uint32) -> int32 {
   var r: int32 = tui_color_r(c);
   var g: int32 = tui_color_g(c);
@@ -104,7 +99,6 @@ export fn tui_rgb_to_256(c: uint32) -> int32 {
   return 232 + gi;
 }
 
-// The nearest of the 16 basic colours.
 export fn tui_rgb_to_16(c: uint32) -> int32 {
   var r: int32 = tui_color_r(c);
   var g: int32 = tui_color_g(c);
@@ -119,7 +113,6 @@ export fn tui_rgb_to_16(c: uint32) -> int32 {
   return best;
 }
 
-// Brings a colour down to what the terminal can show.
 export fn tui_color_for(c: uint32, depth: int32) -> uint32 {
   var kind: uint32 = tui_color_kind(c);
   if (kind == TUI_KIND_RGB) {
@@ -178,8 +171,7 @@ fn tui_contains(s: string, part: string) -> bool {
   return false;
 }
 
-// What the terminal supports, from the environment: COLORTERM=truecolor or
-// 24bit means true colour, a TERM with "256color" means 256, else 16.
+// From COLORTERM (truecolor, 24bit) and TERM ("256color"), else 16 colours.
 // NO_COLOR is not handled here; see tui_set_depth.
 export fn tui_detect_depth() -> int32 {
   var ct: string = env_get_or("COLORTERM", "");
@@ -193,7 +185,6 @@ export fn tui_detect_depth() -> int32 {
   return TUI_DEPTH_16;
 }
 
-// An empty list of colours, for "no gradient" arguments.
 export fn tui_no_stops() -> uint32[] {
   var s: uint32[] = { data: (uint32*)0, length: 0 };
   return s;

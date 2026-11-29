@@ -1,6 +1,4 @@
-// Widgets that draw text: blocks with borders and titles, text with wrap
-// and alignment, styled spans, scroll lists, tables and scrollbars. Each
-// draws into a buffer inside a rectangle and never outside it.
+// Widgets that draw into a rectangle and never outside it: blocks, text, spans, lists, tables, scrollbars.
 
 import "std/mem";
 import "std/conv";
@@ -19,8 +17,7 @@ export const TUI_LEFT = 0;
 export const TUI_CENTER = 1;
 export const TUI_RIGHT = 2;
 
-// Corners and lines for each border: top-left, top-right, bottom-left,
-// bottom-right, horizontal, vertical (Unicode box drawing, U+2500 block).
+// Corners and lines per border: top-left, top-right, bottom-left, bottom-right, horizontal, vertical.
 const TUI_BOX: int32[30] = [
   0x250C, 0x2510, 0x2514, 0x2518, 0x2500, 0x2502,
   0x256D, 0x256E, 0x2570, 0x256F, 0x2500, 0x2502,
@@ -66,14 +63,13 @@ export fn tui_border_label(b: TuiBuf*, r: TuiRect, text: string, align: int32, b
   tui_put_clip(b, x, y, text, w, st);
 }
 
-// A bordered box with a title on the top left. Returns the inside.
+// A bordered box with a title. Returns the inside.
 export fn tui_block(b: TuiBuf*, r: TuiRect, kind: int32, st: TuiStyle, title: string, title_st: TuiStyle) -> TuiRect {
   var inner: TuiRect = tui_border(b, r, kind, st);
   if (title.length > (uint64)0) { tui_border_label(b, r, title, TUI_LEFT, false, title_st); }
   return inner;
 }
 
-// One line of text in a w-column slot, aligned, clipped.
 export fn tui_text_line(b: TuiBuf*, x: int32, y: int32, w: int32, s: string, st: TuiStyle, align: int32) -> int32 {
   if (w <= 0) { return 0; }
   var sw: int32 = tui_str_width(s);
@@ -102,12 +98,10 @@ export fn tui_text_scroll(b: TuiBuf*, r: TuiRect, s: string, st: TuiStyle, align
   var line: int32 = 0;
   if (r.w <= 0) { return 0; }
   while (i <= n) {
-    // Find the end of this hard line.
     var e: int64 = i;
     while (e < n && s[e] != '\n') { e = e + 1; }
     var ls: int64 = i;
     while (true) {
-      // Take as many characters as fit in r.w columns.
       var cols: int32 = 0;
       var j: int64 = ls;
       var last_space: int64 = -1;
@@ -146,7 +140,6 @@ export fn tui_text_scroll(b: TuiBuf*, r: TuiRect, s: string, st: TuiStyle, align
   return line;
 }
 
-// A run of text with its own style, for lines that mix styles.
 export struct TuiSpan {
   text: string;
   style: TuiStyle;
@@ -201,8 +194,7 @@ fn tui_row_fill(b: TuiBuf*, x: int32, y: int32, w: int32, st: TuiStyle) {
   for i in 0..w { tui_buf_set_cp(b, x + i, y, 32, st); }
 }
 
-// A scrolling list of items; the selected one is drawn in sel_st across
-// the whole row.
+// A scrolling list; the selected item is drawn in sel_st across the whole row.
 export fn tui_list(b: TuiBuf*, r: TuiRect, items: string[], s: TuiScroll*, st: TuiStyle, sel_st: TuiStyle) {
   var count: int32 = (int32)items.length;
   tui_scroll_fit(s, count, r.h);
@@ -218,8 +210,7 @@ export fn tui_list(b: TuiBuf*, r: TuiRect, items: string[], s: TuiScroll*, st: T
   }
 }
 
-// A vertical scrollbar in the one-column rectangle r: a track and a thumb
-// sized by how much of the content shows.
+// A vertical scrollbar in the one-column rectangle r, its thumb sized by the share of content shown.
 export fn tui_scrollbar(b: TuiBuf*, r: TuiRect, total: int32, offset: int32, visible: int32, track_st: TuiStyle, thumb_st: TuiStyle) {
   if (r.h <= 0 || r.w <= 0) { return; }
   for y in 0..r.h { tui_buf_set_cp(b, r.x, r.y + y, 0x2502, track_st); }
@@ -232,10 +223,8 @@ export fn tui_scrollbar(b: TuiBuf*, r: TuiRect, total: int32, offset: int32, vis
   for y in top..top + size { tui_buf_set_cp(b, r.x, r.y + y, 0x2588, thumb_st); }
 }
 
-// A table: a header row, then rows of cells (row-major: cells[row * ncols
-// + col], ncols = headers.length). Column widths come from tui_split with a
-// one-cell gap. aligns gives TUI_LEFT/CENTER/RIGHT per column (empty: all
-// left). The selected row is drawn in sel_st.
+// A table: a header row, then cells row-major (cells[row * ncols + col], ncols = headers.length).
+// aligns gives TUI_LEFT/CENTER/RIGHT per column (empty: all left); the selected row is drawn in sel_st.
 export fn tui_table(b: TuiBuf*, r: TuiRect, headers: string[], cells: string[], widths: TuiLen[], aligns: int32[], s: TuiScroll*, head_st: TuiStyle, st: TuiStyle, sel_st: TuiStyle) {
   var ncols: int32 = (int32)headers.length;
   if (ncols == 0 || r.h <= 0) { return; }

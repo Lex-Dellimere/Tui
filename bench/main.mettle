@@ -1,5 +1,4 @@
-// Times full frames at 200x60: drawing a dashboard-like screen, diffing and
-// encoding it (headless, so the terminal's own speed is left out).
+// Times full frames at 200x60 in a headless session: draw, diff and encode.
 import "std/io";
 import "std/math";
 import "std/time";

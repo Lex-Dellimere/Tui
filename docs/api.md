@@ -11,7 +11,7 @@ Colours are `uint32`. Text is UTF-8 `string`.
 |---|---|
 | `tui_init() -> Tui*` | Full-screen session with mouse and paste on. 0 when there is no terminal. |
 | `tui_init_with(opts: int32) -> Tui*` | The same with `TUI_OPT_` flags: `MOUSE`, `MOUSE_MOVE` (every move), `PASTE`, `FOCUS`, `NO_ALT` (stay on the main screen). `TUI_OPT_DEFAULT` is mouse and paste. |
-| `tui_end(t)` | Puts the terminal back (modes, main screen, cursor, cooked mode, signal mask) and frees the session. Safe to call twice. |
+| `tui_end(t)` | Restores the terminal and frees the session. Safe to call twice. |
 | `tui_exit(t, code)` | `tui_end`, then end the process. |
 | `tui_size(t) -> TuiRect` | The whole screen. |
 | `tui_set_depth(t, depth)` | Force `TUI_DEPTH_16`, `TUI_DEPTH_256` or `TUI_DEPTH_TRUE`. By default it comes from `COLORTERM` and `TERM`. |
@@ -20,16 +20,15 @@ Colours are `uint32`. Text is UTF-8 `string`.
 | `tui_redraw(t)` | Draw every cell again on the next frame. |
 | `tui_now(t) -> int64` | Milliseconds on the session clock (monotonic). |
 
-The terminal is always restored by `tui_end`. SIGINT, SIGTERM and SIGHUP
-are blocked and arrive as `TUI_EV_QUIT`, so the program can clean up and
-call `tui_end`. A crash or SIGKILL cannot be caught; run `reset` then.
+SIGINT, SIGTERM and SIGHUP arrive as `TUI_EV_QUIT`. Call `tui_end` after
+the loop; after a crash or SIGKILL run `reset`.
 
 ## Frames
 
 | Function | What it does |
 |---|---|
 | `tui_frame(t) -> TuiBuf*` | The buffer for the next frame, cleared. Draw everything into it. |
-| `tui_show(t)` | Write the frame in one write: only cells that changed since the last frame, inside synchronized-output brackets (mode 2026). A frame with no changes writes nothing. |
+| `tui_show(t)` | Writes the cells that changed since the last frame. Writes nothing when none did. |
 | `t->last_cells`, `t->last_bytes` | Cells and bytes the last `tui_show` wrote. |
 
 ## Events
@@ -79,8 +78,8 @@ Timers:
 | `tui_screen(t) -> string` | The screen as text, each row ending in `\n`. Caller frees `.chars`. |
 | `tui_screen_buf(t) -> TuiBuf*` | The screen as cells, to check styles. |
 
-Time in a headless session starts at 0 and moves only inside `tui_poll`:
-it jumps to the next timer, or by the timeout.
+Headless time starts at 0 and moves only inside `tui_poll`, to the next
+timer or by the timeout.
 
 ## Colours and styles
 
@@ -110,11 +109,10 @@ it jumps to the next timer, or by the timeout.
 | `tui_str_width(s)`, `tui_cp_width(cp)` | Width in columns. |
 | `tui_fill(b, r, cp, st)` | Fill a rectangle with one character. |
 
-Text rules: combining marks and variation selectors join the character
-before; emoji joined by U+200D share one cell; two regional indicators make
-one two-column flag; control characters are skipped; a wide character that
-would cross the edge is not drawn. Writing over half of a wide character
-blanks the other half.
+Combining marks, variation selectors and U+200D sequences share one cell,
+two regional indicators make one flag, and control characters are skipped.
+A wide character that would cross the edge is drawn as a space, and
+writing over half of one blanks the other half.
 
 ## Buffers
 

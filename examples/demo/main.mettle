@@ -1,6 +1,4 @@
-// A live dashboard: graphs, meters, a sparkline and a process table that
-// update four times a second. Keys: up/down or the mouse wheel to move,
-// a click to select, b to switch graph style, q or Ctrl-C to quit.
+// A live dashboard. Keys: up/down or the wheel to move, click to select, b switches graph style, q quits.
 import "std/io";
 import "std/math";
 import "tui/tui";
@@ -38,7 +36,6 @@ fn draw(t: Tui*, sel: TuiScroll*, block_mode: bool) {
   var rl: TuiLen[2] = [tui_percent(55), tui_fill_len(1)];
   tui_split(tui_size(t), TUI_ROWS, rl, 0, &rows[0]);
 
-  // CPU graph with a green-yellow-red gradient.
   var cpu_in: TuiRect = tui_block(b, rows[0], TUI_BORDER_ROUNDED, frame, "cpu", title);
   var stops: uint32[3] = [tui_hex(0x50F095), tui_hex(0xF0D050), tui_hex(0xF05050)];
   var cs: TuiSeries = tui_series(view(&g_cpu[0]), TUI_GREEN);
@@ -53,7 +50,6 @@ fn draw(t: Tui*, sel: TuiScroll*, block_mode: bool) {
   var cl: TuiLen[2] = [tui_fixed(36), tui_fill_len(1)];
   tui_split(rows[1], TUI_COLS, cl, 0, &cols[0]);
 
-  // Meters and a sparkline.
   var left: TuiRect = tui_block(b, cols[0], TUI_BORDER_ROUNDED, frame, "mem / net", title);
   var lab: TuiStyle = tui_style_fg(tui_hex(0xAAAAAA));
   if (left.h >= 1) {
@@ -68,7 +64,6 @@ fn draw(t: Tui*, sel: TuiScroll*, block_mode: bool) {
     tui_sparkline(b, tui_rect(left.x, left.y + 2, left.w, left.h - 2), view(&g_net[0]), 100.0, tui_hex(0x5FAFFF), tui_no_stops());
   }
 
-  // A table that follows the selection.
   var right: TuiRect = tui_block(b, cols[1], TUI_BORDER_ROUNDED, frame, "processes", title);
   var heads: string[3] = ["pid", "name", "cpu%"];
   var cells: string[30] = [

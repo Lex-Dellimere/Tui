@@ -3,7 +3,7 @@ import "tui/tui";
 
 fn main() -> int32 {
   var t: Tui* = tui_init();
-  if (t == 0) { return 1; }            // not a terminal
+  if (t == 0) { return 1; }
   tui_timer_every(t, 500);
   var ev: TuiEvent;
   var n: int32 = 0;

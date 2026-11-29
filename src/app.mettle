@@ -1,7 +1,4 @@
-// The terminal session and the event loop: setup and restore, frames,
-// events and timers. A headless session does the same work with no
-// terminal: output collects in memory, input comes from tui_feed, and time
-// only moves when tui_poll waits, so tests are exact and repeatable.
+// The session and event loop. A headless session keeps output in memory and time on a manual clock.
 
 import "std/mem";
 import "std/time";
@@ -13,13 +10,12 @@ import "render";
 import "input";
 import "term";
 
-// Options for tui_init_with.
 export const TUI_OPT_MOUSE = 1;        // clicks, wheel and drags (xterm 1000, 1002, 1006)
 export const TUI_OPT_MOUSE_MOVE = 2;   // every mouse move too (1003)
 export const TUI_OPT_PASTE = 4;        // bracketed paste (2004)
 export const TUI_OPT_FOCUS = 8;        // focus in and out (1004)
-export const TUI_OPT_NO_ALT = 16;      // stay on the main screen
-export const TUI_OPT_DEFAULT = 5;      // mouse and paste
+export const TUI_OPT_NO_ALT = 16;
+export const TUI_OPT_DEFAULT = 5;
 
 const TUI_MAX_TIMERS = 32;
 const TUI_ESC_WAIT_MS = 25;            // how long a lone ESC waits for more bytes
@@ -54,9 +50,9 @@ export struct Tui {
   cursor_on: bool;
   cursor_x: int32;
   cursor_y: int32;
-  last_cells: int32;     // cells written by the last tui_show
-  last_bytes: int64;     // bytes written by the last tui_show
-  shown_cursor: bool;    // cursor state the terminal has now
+  last_cells: int32;
+  last_bytes: int64;
+  shown_cursor: bool;
   shown_x: int32;
   shown_y: int32;
 }
@@ -205,7 +201,6 @@ export fn tui_cursor(t: Tui*, show: bool, x: int32, y: int32) {
   t->cursor_y = y;
 }
 
-// Draw everything again on the next frame (after the screen was disturbed).
 export fn tui_redraw(t: Tui*) { t->redraw = true; }
 
 fn tui_apply_size(t: Tui*, w: int32, h: int32) {
@@ -217,13 +212,11 @@ fn tui_apply_size(t: Tui*, w: int32, h: int32) {
   t->redraw = true;
 }
 
-// The buffer to draw the next frame into, cleared.
 export fn tui_frame(t: Tui*) -> TuiBuf* {
   tui_buf_clear(t->back);
   return t->back;
 }
 
-// Sends the frame: only cells that changed since the last one.
 export fn tui_show(t: Tui*) {
   var o: TuiOut* = t->out;
   if (t->headless) { tui_out_reset(o); }
@@ -242,7 +235,6 @@ export fn tui_show(t: Tui*) {
   var same_cursor: bool = t->cursor_on == t->shown_cursor;
   if (t->cursor_on && (t->cursor_x != t->shown_x || t->cursor_y != t->shown_y)) { same_cursor = false; }
   if (!full && t->last_cells == 0 && same_cursor) {
-    // Nothing changed: write nothing at all.
     o->len = start;
     t->last_bytes = 0;
     return;
@@ -266,12 +258,11 @@ export fn tui_output(t: Tui*) -> string {
   return tui_out_text(t->out);
 }
 
-// The screen as text, as the terminal now shows it. Caller frees chars.
+// The screen as text. Caller frees chars.
 export fn tui_screen(t: Tui*) -> string {
   return tui_buf_text(t->front);
 }
 
-// The screen as the terminal shows it, cell by cell.
 export fn tui_screen_buf(t: Tui*) -> TuiBuf* {
   return t->front;
 }
@@ -353,7 +344,6 @@ fn tui_timer_fire(t: Tui*, i: int32, ev: TuiEvent*) {
   }
 }
 
-// An event from bytes already read, with Ctrl-C turned into QUIT.
 fn tui_take_input(t: Tui*, ev: TuiEvent*, force: bool) -> bool {
   if (!tui_input_next(t->input, ev, force)) { return false; }
   if (t->ctrl_c_quits && ev->kind == TUI_EV_KEY && ev->key == TUI_KEY_CHAR && ev->ch == 99 && ev->mods == TUI_MOD_CTRL) {

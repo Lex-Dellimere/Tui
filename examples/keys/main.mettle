@@ -1,5 +1,4 @@
-// Shows each event as it arrives: keys with modifiers, mouse, paste,
-// resize and focus. Press q to quit.
+// Shows each event as it arrives. Press q to quit.
 import "std/io";
 import "tui/tui";
 

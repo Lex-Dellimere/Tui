@@ -1,7 +1,5 @@
-// The terminal: raw mode, the window size and signals come from std/term;
-// opening /dev/tty, reading, writing and waiting (ppoll) from std/linux.
-// SIGWINCH, SIGINT, SIGTERM and SIGHUP are read from a signal descriptor in
-// the same ppoll as the keyboard, so there is no signal handler.
+// Raw mode, window size and signals from std/term; /dev/tty, reads, writes and ppoll from std/linux.
+// Signals arrive on a descriptor in the same ppoll as the keyboard, so no handler runs.
 
 import "std/term";
 import "std/linux";
@@ -9,7 +7,7 @@ import "std/linux";
 export struct TuiTerm {
   in_fd: int64;
   out_fd: int64;
-  own_fd: bool;    // in_fd came from opening /dev/tty
+  own_fd: bool;
   sig_fd: int64;
   raw: bool;
 }

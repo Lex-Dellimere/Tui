@@ -1,5 +1,4 @@
-// Character widths in terminal columns, and UTF-8 decoding.
-// The tables come from tools/gen_width.py (UAX #11 East Asian Width).
+// Character widths in terminal columns and UTF-8 decoding; the tables come from tools/gen_width.py.
 
 import "width_tables";
 
@@ -36,9 +35,8 @@ export fn tui_is_regional(cp: int32) -> bool {
   return cp >= 0x1F1E6 && cp <= 0x1F1FF;
 }
 
-// Decodes one UTF-8 character at p[i] (n bytes in all). Writes the code
-// point to *cp and returns its length in bytes (at least 1). Bad bytes give
-// U+FFFD with length 1, following the Unicode "maximal subpart" practice.
+// Decodes one UTF-8 character at p[i] (n bytes in all): writes the code point to *cp, returns its length (at least 1).
+// Bad bytes give U+FFFD with length 1 (the Unicode "maximal subpart" practice).
 export fn tui_utf8_next(p: uint8*, n: int64, i: int64, cp: int32*) -> int64 {
   var b0: int32 = (int32)p[i];
   if (b0 < 0x80) { *cp = b0; return 1; }
@@ -88,7 +86,6 @@ export fn tui_utf8_put(out: uint8*, cp: int32) -> int32 {
   return 4;
 }
 
-// Columns a whole string takes when drawn with tui_put.
 export fn tui_str_width(s: string) -> int32 {
   var w: int32 = 0;
   var i: int64 = 0;

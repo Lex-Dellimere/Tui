@@ -1,5 +1,4 @@
-// The basic types every other module uses: colours, styles, cells,
-// rectangles and the buffer of cells that a frame is drawn into.
+// The colours, styles, cells, rectangles and cell buffer types.
 
 // A colour is one uint32. The top byte says what kind it is:
 //   0x00......  the terminal's default colour
@@ -9,7 +8,6 @@ export const TUI_DEFAULT: uint32 = 0;
 export const TUI_KIND_INDEX: uint32 = 0x01000000;
 export const TUI_KIND_RGB: uint32 = 0x02000000;
 
-// Attribute bits for TuiStyle.attrs.
 export const TUI_BOLD: uint16 = 1;
 export const TUI_DIM: uint16 = 2;
 export const TUI_ITALIC: uint16 = 4;
@@ -24,9 +22,7 @@ export struct TuiStyle {
   attrs: uint16;
 }
 
-// One screen cell. text holds the UTF-8 bytes of one grapheme (a base
-// character plus any combining marks). width is 1 or 2; the cell to the
-// right of a wide character has width 0 and no text.
+// One screen cell: text is the UTF-8 of one grapheme, width is 1 or 2, and 0 for the cell right of a wide character.
 export const TUI_CELL_BYTES = 24;
 
 export struct TuiCell {
@@ -43,7 +39,6 @@ export struct TuiRect {
   h: int32;
 }
 
-// A grid of cells, row by row.
 export struct TuiBuf {
   w: int32;
   h: int32;
