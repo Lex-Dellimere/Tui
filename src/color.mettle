@@ -1,4 +1,4 @@
-// Colours: making, mixing and bringing true colour down to 256 or 16.
+// colours: making, mixing and bringing true colour down to 256 or 16.
 
 import "std/core";
 import "std/env";
@@ -8,7 +8,7 @@ export const TUI_DEPTH_16 = 1;
 export const TUI_DEPTH_256 = 2;
 export const TUI_DEPTH_TRUE = 3;
 
-// The 16 basic colours (ECMA-48 SGR 30-37 and xterm's bright 90-97).
+// the 16 basic colours (ECMA-48 SGR 30-37 and xterm's bright 90-97).
 export const TUI_BLACK: uint32 = 0x01000000;
 export const TUI_RED: uint32 = 0x01000001;
 export const TUI_GREEN: uint32 = 0x01000002;
@@ -62,7 +62,7 @@ export fn tui_index_rgb(i: int32) -> uint32 {
 }
 
 fn tui_dist(r1: int32, g1: int32, b1: int32, r2: int32, g2: int32, b2: int32) -> int32 {
-  // Weighted distance ("redmean"), close to how eyes judge colour.
+  // weighted distance ("redmean"), close to how eyes judge colour.
   var rm: int32 = (r1 + r2) / 2;
   var dr: int32 = r1 - r2;
   var dg: int32 = g1 - g2;
@@ -76,7 +76,7 @@ fn tui_cube_step(v: int32) -> int32 {
   return (v - 35) / 40;
 }
 
-// The nearest xterm 256 colour, by the method of tmux colour_find_rgb.
+// the nearest xterm 256 colour, by the method of tmux colour_find_rgb.
 export fn tui_rgb_to_256(c: uint32) -> int32 {
   var r: int32 = tui_color_r(c);
   var g: int32 = tui_color_g(c);
@@ -90,7 +90,11 @@ export fn tui_rgb_to_256(c: uint32) -> int32 {
   if (cr == r && cg == g && cb == b) { return 16 + 36 * qr + 6 * qg + qb; }
   var avg: int32 = (r + g + b) / 3;
   var gi: int32 = 0;
-  if (avg > 238) { gi = 23; } else { gi = (avg - 3) / 10; }
+  if (avg > 238) {
+    gi = 23;
+  } else {
+    gi = (avg - 3) / 10;
+  }
   if (gi < 0) { gi = 0; }
   var gv: int32 = 8 + 10 * gi;
   if (tui_dist(cr, cg, cb, r, g, b) <= tui_dist(gv, gv, gv, r, g, b)) {
@@ -107,8 +111,18 @@ export fn tui_rgb_to_16(c: uint32) -> int32 {
   var bd: int32 = 0x7FFFFFFF;
   for i in 0..16 {
     var p: uint32 = TUI_BASE16[i];
-    var d: int32 = tui_dist((int32)(p >> 16), (int32)((p >> 8) & (uint32)255), (int32)(p & (uint32)255), r, g, b);
-    if (d < bd) { bd = d; best = i; }
+    var d: int32 = tui_dist(
+      (int32)(p >> 16),
+      (int32)((p >> 8) & (uint32)255),
+      (int32)(p & (uint32)255),
+      r,
+      g,
+      b
+    );
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
   }
   return best;
 }
@@ -127,7 +141,7 @@ export fn tui_color_for(c: uint32, depth: int32) -> uint32 {
   return c;
 }
 
-// Mixes a and b: t = 0 gives a, t = 1000 gives b.
+// mixes a and b: t = 0 gives a, t = 1000 gives b.
 export fn tui_mix(a: uint32, b: uint32, t: int32) -> uint32 {
   if (t <= 0) { return a; }
   if (t >= 1000) { return b; }
@@ -143,7 +157,7 @@ export fn tui_mix(a: uint32, b: uint32, t: int32) -> uint32 {
   return tui_rgb(r, g, bl);
 }
 
-// A colour along a gradient of stops, for t in 0..1000.
+// a colour along a gradient of stops, for t in 0..1000.
 export fn tui_gradient(stops: uint32[], t: int32) -> uint32 {
   var n: int32 = (int32)stops.length;
   if (n == 0) { return TUI_DEFAULT; }
@@ -163,7 +177,10 @@ fn tui_contains(s: string, part: string) -> bool {
   while (i + m <= n) {
     var ok: bool = true;
     for k: int64 in 0..m {
-      if (s[i + k] != part[k]) { ok = false; break; }
+      if (s[i + k] != part[k]) {
+        ok = false;
+        break;
+      }
     }
     if (ok) { return true; }
     i = i + 1;
@@ -171,8 +188,8 @@ fn tui_contains(s: string, part: string) -> bool {
   return false;
 }
 
-// From COLORTERM (truecolor, 24bit) and TERM ("256color"), else 16 colours.
-// NO_COLOR is not handled here; see tui_set_depth.
+// from COLORTERM (truecolor, 24bit) and TERM ("256color"), else 16 colours.
+// NO_COLOR is not handled here, see tui_set_depth.
 export fn tui_detect_depth() -> int32 {
   var ct: string = env_get_or("COLORTERM", "");
   if (ct == "truecolor" || ct == "24bit") { return TUI_DEPTH_TRUE; }

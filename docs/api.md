@@ -63,7 +63,7 @@ Timers:
 
 | Function | What it does |
 |---|---|
-| `tui_timer_every(t, ms) -> int32` | Repeating timer; returns its id (0 if all 32 are used). A late timer fires once, not once per missed period. |
+| `tui_timer_every(t, ms) -> int32` | Repeating timer; returns its id (0 if all 32 are used). A late timer fires once, however many periods it missed. |
 | `tui_timer_once(t, ms) -> int32` | One-shot timer. |
 | `tui_timer_stop(t, id)` | Stop a timer. |
 

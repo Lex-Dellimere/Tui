@@ -1,4 +1,4 @@
-// Character widths and UTF-8 decoding.
+// character widths and UTF-8 decoding.
 import "std/io";
 import "tui/tui";
 import "tutil";
@@ -31,7 +31,7 @@ fn main() -> int32 {
   t_eq("str zwj family", tui_str_width("👨‍👩‍👧"), 2);
   t_eq("str skin tone", tui_str_width("👍🏽"), 2);
 
-  // Decoding: good, then the "maximal subpart" replacements.
+  // decoding: good, then the "maximal subpart" replacements.
   var cp: int32 = 0;
   var s: string = "€";
   t_eq("euro len", tui_utf8_next(s.chars, 3, 0, &cp), 3);

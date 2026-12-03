@@ -1,4 +1,4 @@
-// Shared helpers for the test programs.
+// shared helpers for the test programs.
 
 import "std/io";
 import "std/mem";
@@ -33,7 +33,10 @@ export fn t_str(name: string, got: string, want: string) {
 
 // xorshift64* so runs repeat.
 var g_rng: uint64 = 88172645463325252;
-export fn t_seed(s: uint64) { g_rng = s; if (g_rng == (uint64)0) { g_rng = 1; } }
+export fn t_seed(s: uint64) {
+  g_rng = s;
+  if (g_rng == (uint64)0) { g_rng = 1; }
+}
 export fn t_rand() -> uint64 {
   g_rng = g_rng ^ (g_rng >> 12);
   g_rng = g_rng ^ (g_rng << 25);
@@ -50,8 +53,8 @@ export fn t_done(what: string) -> int32 {
   return 0;
 }
 
-// A copy of s with each backtick turned into ESC (0x1b), so tests can
-// write control sequences. The copy is never freed (tests are short).
+// a copy of s with each backtick turned into ESC (0x1b), so tests can
+// write control sequences. the copy is never freed (tests are short).
 export fn t_esc(s: string) -> string {
   var n: int64 = (int64)s.length;
   var p: uint8* = (uint8*)malloc(n + 1);
@@ -63,7 +66,7 @@ export fn t_esc(s: string) -> string {
   return str_from_bytes((cstring)p, n);
 }
 
-// The reverse, for printing output with ESC shown as a backtick.
+// the reverse, for printing output with ESC shown as a backtick.
 export fn t_show(s: string) -> string {
   var n: int64 = (int64)s.length;
   var p: uint8* = (uint8*)malloc(n + 1);

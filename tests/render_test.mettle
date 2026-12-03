@@ -1,4 +1,4 @@
-// The cell buffer and the diff renderer, checked byte for byte.
+// the cell buffer and the diff renderer, checked byte for byte.
 import "std/io";
 import "tui/tui";
 import "tutil";
@@ -12,7 +12,7 @@ fn test_buf() {
   t_str("put text", tui_buf_row(b, 0), "ab世  ");
   tui_put(b, 3, 0, "x", st);
   t_str("split wide", tui_buf_row(b, 0), "ab x  ");
-  // A wide character in the last column does not fit: a space instead.
+  // a wide character in the last column does not fit: a space instead.
   tui_put(b, 5, 1, "界", st);
   t_str("wide at edge", tui_buf_row(b, 1), "      ");
   t_eq("clip", tui_put_clip(b, 0, 1, "abcdef", 3, st), 3);
@@ -51,20 +51,28 @@ fn test_render() {
   t_eq("same frame bytes", t->last_bytes, 0);
   t_str("same frame output", tui_output(t), "");
 
-  // One cell changes colour; the next cell along uses CUF, not CUP.
+  // one cell changes colour. the next cell along uses CUF, not CUP.
   b = tui_frame(t);
   tui_put(b, 0, 0, "h", tui_style_default());
   tui_put(b, 1, 0, "I", tui_style(tui_rgb(255, 0, 0), TUI_DEFAULT, TUI_BOLD));
   tui_put(b, 3, 1, "z", tui_style_default());
   tui_show(t);
   t_eq("diff cells", t->last_cells, 2);
-  t_str("diff bytes", t_show(tui_output(t)), "`[?2026h`[1;2H`[1;38;2;255;0;0mI`[2;4H`[0mz`[?25l`[?2026l");
+  t_str(
+    "diff bytes",
+    t_show(tui_output(t)),
+    "`[?2026h`[1;2H`[1;38;2;255;0;0mI`[2;4H`[0mz`[?25l`[?2026l"
+  );
 
   tui_set_depth(t, TUI_DEPTH_256);
   b = tui_frame(t);
   tui_put(b, 0, 0, "x", tui_style(tui_rgb(255, 0, 0), tui_rgb(0, 0, 0), (uint16)0));
   tui_show(t);
-  t_str("256 colour", t_show(tui_output(t)), "`[?2026h`[m`[2J`[1;1H`[38;5;196;48;5;16mx`[?25l`[?2026l");
+  t_str(
+    "256 colour",
+    t_show(tui_output(t)),
+    "`[?2026h`[m`[2J`[1;1H`[38;5;196;48;5;16mx`[?25l`[?2026l"
+  );
   tui_set_depth(t, TUI_DEPTH_16);
   tui_show(t);
   t_str("16 colour", t_show(tui_output(t)), "`[?2026h`[m`[2J`[1;1H`[91;40mx`[?25l`[?2026l");

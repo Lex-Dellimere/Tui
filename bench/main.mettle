@@ -1,4 +1,4 @@
-// Times full frames at 200x60 in a headless session: draw, diff and encode.
+// times full frames at 200x60 in a headless session: draw, diff and encode.
 import "std/io";
 import "std/math";
 import "std/time";
@@ -17,14 +17,31 @@ fn main() -> int32 {
   for f in 0..FRAMES {
     vals[f % 400] = 50.0 + 40.0 * cos((float64)f * 0.37);
     var b: TuiBuf* = tui_frame(t);
-    var inner: TuiRect = tui_block(b, tui_rect(0, 0, 200, 40), TUI_BORDER_ROUNDED, tui_style_default(), "cpu", tui_style_default());
+    var inner: TuiRect = tui_block(
+      b,
+      tui_rect(0, 0, 200, 40),
+      TUI_BORDER_ROUNDED,
+      tui_style_default(),
+      "cpu",
+      tui_style_default()
+    );
     tui_graph(b, inner, series, 0.0, 100.0, TUI_GRAPH_BRAILLE | TUI_GRAPH_FILL);
-    for r in 0..18 { tui_put(b, 1, 41 + r, "process line with some text and numbers 12345 67.8%", tui_style_default()); }
+    for r in 0..18 {
+      tui_put(
+        b,
+        1,
+        41 + r,
+        "process line with some text and numbers 12345 67.8%",
+        tui_style_default()
+      );
+    }
     tui_show(t);
     bytes = bytes + t->last_bytes;
   }
   var us: int64 = time_mono_us() - t0;
-  println("{FRAMES} frames of 200x60 in {us / 1000} ms: {us / (int64)FRAMES} us a frame, {bytes / (int64)FRAMES} bytes a frame");
+  println(
+    "{FRAMES} frames of 200x60 in {us / 1000} ms: {us / (int64)FRAMES} us a frame, {bytes / (int64)FRAMES} bytes a frame"
+  );
   tui_end(t);
   return 0;
 }

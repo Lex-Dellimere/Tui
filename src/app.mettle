@@ -1,4 +1,4 @@
-// The session and event loop. A headless session keeps output in memory and time on a manual clock.
+// the session and event loop. a headless session keeps output in memory and time on a manual clock.
 
 import "std/mem";
 import "std/time";
@@ -74,7 +74,7 @@ fn tui_new_common(w: int32, h: int32) -> Tui* {
   return t;
 }
 
-// A session with no terminal, w by h cells, true colour.
+// a session with no terminal, w by h cells, true colour.
 export fn tui_headless(w: int32, h: int32) -> Tui* {
   var t: Tui* = tui_new_common(w, h);
   t->headless = true;
@@ -85,7 +85,12 @@ fn tui_dec(o: TuiOut*, mode: int32, on: bool) {
   tui_csi(o);
   tui_out_byte(o, 63);   // '?'
   tui_out_int(o, mode);
-  if (on) { tui_out_byte(o, 104); } else { tui_out_byte(o, 108); }   // h / l
+  // h / l
+  if (on) {
+    tui_out_byte(o, 104);
+  } else {
+    tui_out_byte(o, 108);
+  }
 }
 
 fn tui_modes(t: Tui*, on: bool) {
@@ -125,8 +130,8 @@ fn tui_flush(t: Tui*) {
   tui_out_reset(t->out);
 }
 
-// Starts a full-screen session on the controlling terminal with the given
-// TUI_OPT_ flags. Returns 0 when there is no terminal.
+// starts a full-screen session on the controlling terminal with the given
+// TUI_OPT_ flags. returns 0 when there is no terminal.
 export fn tui_init_with(opts: int32) -> Tui* {
   var term: TuiTerm;
   if (tui_term_open(&term) < 0) {
@@ -156,8 +161,8 @@ export fn tui_init() -> Tui* {
   return tui_init_with(TUI_OPT_DEFAULT);
 }
 
-// Restores the terminal (modes, main screen, cooked mode, signals) and frees
-// the session. Safe to call twice; the second call does nothing.
+// restores the terminal (modes, main screen, cooked mode, signals) and frees
+// the session. a second call does nothing.
 export fn tui_end(t: Tui*) {
   if (t == 0 || t->ended) { return; }
   t->ended = true;
@@ -174,7 +179,7 @@ export fn tui_end(t: Tui*) {
   free(t);
 }
 
-// Leaves the terminal as it was and ends the process with code.
+// leaves the terminal as it was and ends the process with code.
 export fn tui_exit(t: Tui*, code: int32) {
   tui_end(t);
   linux_exit_group((int64)code);
@@ -184,17 +189,17 @@ export fn tui_size(t: Tui*) -> TuiRect {
   return tui_rect(0, 0, t->w, t->h);
 }
 
-// Overrides the colour depth (TUI_DEPTH_16, _256 or _TRUE).
+// overrides the colour depth (TUI_DEPTH_16, _256 or _TRUE).
 export fn tui_set_depth(t: Tui*, depth: int32) {
   t->depth = depth;
   t->pen.depth = depth;
   t->redraw = true;
 }
 
-// When on (the default), Ctrl-C arrives as TUI_EV_QUIT instead of a key.
+// when on (the default), Ctrl-C arrives as TUI_EV_QUIT instead of a key.
 export fn tui_set_ctrl_c_quits(t: Tui*, on: bool) { t->ctrl_c_quits = on; }
 
-// Shows the text cursor at (x, y) after each frame, or hides it.
+// shows the text cursor at (x, y) after each frame, or hides it.
 export fn tui_cursor(t: Tui*, show: bool, x: int32, y: int32) {
   t->cursor_on = show;
   t->cursor_x = x;
@@ -224,8 +229,13 @@ export fn tui_show(t: Tui*) {
   var full: bool = t->redraw;
   if (t->sync) { tui_dec(o, 2026, true); }
   if (t->redraw) {
-    tui_csi(o); tui_out_byte(o, 109);              // SGR 0
-    tui_csi(o); tui_out_byte(o, 50); tui_out_byte(o, 74);   // ED 2: clear
+    // SGR 0
+    tui_csi(o);
+    tui_out_byte(o, 109);
+    // ED 2: clear
+    tui_csi(o);
+    tui_out_byte(o, 50);
+    tui_out_byte(o, 74);
     tui_buf_clear(t->front);
     tui_pen_reset(&t->pen, t->depth);
     t->pen.known = true;
@@ -233,7 +243,9 @@ export fn tui_show(t: Tui*) {
   }
   t->last_cells = tui_render_diff(o, &t->pen, t->front, t->back);
   var same_cursor: bool = t->cursor_on == t->shown_cursor;
-  if (t->cursor_on && (t->cursor_x != t->shown_x || t->cursor_y != t->shown_y)) { same_cursor = false; }
+  if (t->cursor_on && (t->cursor_x != t->shown_x || t->cursor_y != t->shown_y)) {
+    same_cursor = false;
+  }
   if (!full && t->last_cells == 0 && same_cursor) {
     o->len = start;
     t->last_bytes = 0;
@@ -253,12 +265,12 @@ export fn tui_show(t: Tui*) {
   tui_flush(t);
 }
 
-// The bytes the last tui_show wrote (headless sessions only).
+// the bytes the last tui_show wrote (headless sessions only).
 export fn tui_output(t: Tui*) -> string {
   return tui_out_text(t->out);
 }
 
-// The screen as text. Caller frees chars.
+// the screen as text. caller frees chars.
 export fn tui_screen(t: Tui*) -> string {
   return tui_buf_text(t->front);
 }
@@ -267,19 +279,19 @@ export fn tui_screen_buf(t: Tui*) -> TuiBuf* {
   return t->front;
 }
 
-// Headless: pretend bytes arrived from the keyboard.
+// headless: pretend bytes arrived from the keyboard.
 export fn tui_feed(t: Tui*, s: string) {
   tui_input_feed_str(t->input, s);
 }
 
-// Headless: pretend the window changed size. The next tui_poll reports it.
+// headless: pretend the window changed size. the next tui_poll reports it.
 export fn tui_resize(t: Tui*, w: int32, h: int32) {
   tui_apply_size(t, w, h);
   t->pending_resize = true;
 }
 
-// Time in milliseconds on the session's clock (monotonic; headless time
-// starts at 0 and moves only in tui_poll).
+// time in milliseconds on the session's clock. it is monotonic, and headless time
+// starts at 0 and moves only in tui_poll.
 export fn tui_now(t: Tui*) -> int64 {
   if (t->headless) { return t->clock; }
   return time_mono_ms();
@@ -300,8 +312,8 @@ fn tui_timer_add(t: Tui*, ms: int64, period: int64) -> int32 {
   return 0;
 }
 
-// A timer that fires every ms milliseconds. Returns its id (0 if all 32
-// timers are in use). It arrives as TUI_EV_TIMER with ev.timer set.
+// a timer that fires every ms milliseconds. returns its id (0 if all 32
+// timers are in use). it arrives as TUI_EV_TIMER with ev.timer set.
 export fn tui_timer_every(t: Tui*, ms: int64) -> int32 {
   if (ms < 1) { ms = 1; }
   return tui_timer_add(t, ms, ms);
@@ -317,7 +329,7 @@ export fn tui_timer_stop(t: Tui*, id: int32) {
   }
 }
 
-// Index of the timer due soonest, or -1.
+// index of the timer due soonest, or -1.
 fn tui_timer_first(t: Tui*) -> int32 {
   var best: int32 = -1;
   for i in 0..TUI_MAX_TIMERS {
@@ -336,7 +348,7 @@ fn tui_timer_fire(t: Tui*, i: int32, ev: TuiEvent*) {
   var now: int64 = tui_now(t);
   if (t->timers[i].period > 0) {
     var next: int64 = t->timers[i].due + t->timers[i].period;
-    // A late timer does not fire again and again to catch up.
+    // a late timer does not fire again and again to catch up.
     if (next <= now) { next = now + t->timers[i].period; }
     t->timers[i].due = next;
   } else {
@@ -346,7 +358,8 @@ fn tui_timer_fire(t: Tui*, i: int32, ev: TuiEvent*) {
 
 fn tui_take_input(t: Tui*, ev: TuiEvent*, force: bool) -> bool {
   if (!tui_input_next(t->input, ev, force)) { return false; }
-  if (t->ctrl_c_quits && ev->kind == TUI_EV_KEY && ev->key == TUI_KEY_CHAR && ev->ch == 99 && ev->mods == TUI_MOD_CTRL) {
+  if (t->ctrl_c_quits && ev->kind == TUI_EV_KEY && ev->key == TUI_KEY_CHAR && ev->ch == 99 &&
+      ev->mods == TUI_MOD_CTRL) {
     ev->kind = TUI_EV_QUIT;
   }
   return true;
@@ -360,8 +373,8 @@ fn tui_resize_event(t: Tui*, ev: TuiEvent*) {
   ev->h = t->h;
 }
 
-// Waits up to timeout_ms (-1: no limit) for the next event: a key, mouse,
-// paste, resize, timer or quit. Returns false if the time ran out first.
+// waits up to timeout_ms (-1: no limit) for the next event: a key, mouse,
+// paste, resize, timer or quit. returns false if the time ran out first.
 export fn tui_poll(t: Tui*, timeout_ms: int64, ev: TuiEvent*) -> bool {
   var e: TuiEvent;
   *ev = e;
@@ -409,9 +422,11 @@ export fn tui_poll(t: Tui*, timeout_ms: int64, ev: TuiEvent*) -> bool {
     if (got_sig) {
       var quit: bool = false;
       var resized: bool = false;
-      // One signal per wakeup: the read blocks, and ppoll reports the rest.
+      // one signal per wakeup: the read blocks, and ppoll reports the rest.
       var sig: int32 = tui_term_next_signal(&t->term);
-      if (sig == TERM_SIGWINCH) { resized = true; } else if (sig != 0) { quit = true; }
+      if (sig == TERM_SIGWINCH) {
+        resized = true;
+      } else if (sig != 0) { quit = true; }
       if (quit) {
         ev->kind = TUI_EV_QUIT;
         return true;
@@ -434,13 +449,13 @@ export fn tui_poll(t: Tui*, timeout_ms: int64, ev: TuiEvent*) -> bool {
       if (n > 0) {
         tui_input_feed(t->input, &buf[0], n);
       } else if (n == 0) {
-        // The terminal went away: treat it as a hang-up.
+        // the terminal went away: treat it as a hang-up.
         ev->kind = TUI_EV_QUIT;
         return true;
       }
       if (tui_take_input(t, ev, false)) { return true; }
     } else if (r == 0 && partial) {
-      // Nothing more came after a lone ESC or a cut-off sequence.
+      // nothing more came after a lone ESC or a cut-off sequence.
       if (tui_take_input(t, ev, true)) { return true; }
     }
   }

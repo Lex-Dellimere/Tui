@@ -1,4 +1,5 @@
-// Widgets that draw into a rectangle and never outside it: blocks, text, spans, lists, tables, scrollbars.
+// widgets that draw into a rectangle and never outside it: blocks, text, spans, lists, tables,
+// scrollbars.
 
 import "std/mem";
 import "std/conv";
@@ -17,7 +18,8 @@ export const TUI_LEFT = 0;
 export const TUI_CENTER = 1;
 export const TUI_RIGHT = 2;
 
-// Corners and lines per border: top-left, top-right, bottom-left, bottom-right, horizontal, vertical.
+// corners and lines per border: top-left, top-right, bottom-left, bottom-right, horizontal,
+// vertical.
 const TUI_BOX: int32[30] = [
   0x250C, 0x2510, 0x2514, 0x2518, 0x2500, 0x2502,
   0x256D, 0x256E, 0x2570, 0x256F, 0x2500, 0x2502,
@@ -26,7 +28,7 @@ const TUI_BOX: int32[30] = [
   0x250C, 0x2510, 0x2514, 0x2518, 0x2500, 0x2502
 ];
 
-// Draws a border around r and returns the space inside it.
+// draws a border around r and returns the space inside it.
 export fn tui_border(b: TuiBuf*, r: TuiRect, kind: int32, st: TuiStyle) -> TuiRect {
   if (kind <= TUI_BORDER_NONE || kind > TUI_BORDER_THICK) { return r; }
   if (r.w < 2 || r.h < 2) { return tui_rect(r.x, r.y, 0, 0); }
@@ -48,9 +50,16 @@ export fn tui_border(b: TuiBuf*, r: TuiRect, kind: int32, st: TuiStyle) -> TuiRe
   return tui_inset(r, 1);
 }
 
-// Puts a label on the top (bottom = false) or bottom edge of a bordered
+// puts a label on the top (bottom = false) or bottom edge of a bordered
 // rectangle, aligned left, centre or right, one cell in from the corners.
-export fn tui_border_label(b: TuiBuf*, r: TuiRect, text: string, align: int32, bottom: bool, st: TuiStyle) {
+export fn tui_border_label(
+  b: TuiBuf*,
+  r: TuiRect,
+  text: string,
+  align: int32,
+  bottom: bool,
+  st: TuiStyle
+) {
   var room: int32 = r.w - 2;
   if (room <= 0 || r.h < 1) { return; }
   var w: int32 = tui_str_width(text);
@@ -63,14 +72,29 @@ export fn tui_border_label(b: TuiBuf*, r: TuiRect, text: string, align: int32, b
   tui_put_clip(b, x, y, text, w, st);
 }
 
-// A bordered box with a title. Returns the inside.
-export fn tui_block(b: TuiBuf*, r: TuiRect, kind: int32, st: TuiStyle, title: string, title_st: TuiStyle) -> TuiRect {
+// a bordered box with a title. returns the inside.
+export fn tui_block(
+  b: TuiBuf*,
+  r: TuiRect,
+  kind: int32,
+  st: TuiStyle,
+  title: string,
+  title_st: TuiStyle
+) -> TuiRect {
   var inner: TuiRect = tui_border(b, r, kind, st);
   if (title.length > (uint64)0) { tui_border_label(b, r, title, TUI_LEFT, false, title_st); }
   return inner;
 }
 
-export fn tui_text_line(b: TuiBuf*, x: int32, y: int32, w: int32, s: string, st: TuiStyle, align: int32) -> int32 {
+export fn tui_text_line(
+  b: TuiBuf*,
+  x: int32,
+  y: int32,
+  w: int32,
+  s: string,
+  st: TuiStyle,
+  align: int32
+) -> int32 {
   if (w <= 0) { return 0; }
   var sw: int32 = tui_str_width(s);
   var dx: int32 = 0;
@@ -85,14 +109,28 @@ fn tui_bytes_view(s: string, a: int64, n: int64) -> string {
   return str_from_bytes((cstring)(s.chars + a), n);
 }
 
-// Text in r. "\n" starts a new line. With wrap, long lines break at spaces
-// (or anywhere, for a word longer than the width). Returns the lines used,
-// counting from skip lines into the text (for scrolling).
-export fn tui_text(b: TuiBuf*, r: TuiRect, s: string, st: TuiStyle, align: int32, wrap: bool) -> int32 {
+// text in r. "\n" starts a new line. with wrap, long lines break at spaces, or inside a word
+// longer than the width. returns the lines used, counting from skip lines in (for scrolling).
+export fn tui_text(
+  b: TuiBuf*,
+  r: TuiRect,
+  s: string,
+  st: TuiStyle,
+  align: int32,
+  wrap: bool
+) -> int32 {
   return tui_text_scroll(b, r, s, st, align, wrap, 0);
 }
 
-export fn tui_text_scroll(b: TuiBuf*, r: TuiRect, s: string, st: TuiStyle, align: int32, wrap: bool, skip: int32) -> int32 {
+export fn tui_text_scroll(
+  b: TuiBuf*,
+  r: TuiRect,
+  s: string,
+  st: TuiStyle,
+  align: int32,
+  wrap: bool,
+  skip: int32
+) -> int32 {
   var n: int64 = (int64)s.length;
   var i: int64 = 0;
   var line: int32 = 0;
@@ -118,10 +156,16 @@ export fn tui_text_scroll(b: TuiBuf*, r: TuiRect, s: string, st: TuiStyle, align
       var cut: int64 = j;
       var next: int64 = j;
       if (j < e && wrap) {
-        if (last_space > ls) { cut = last_space; next = last_space + 1; }
-        if (cut == ls) { cut = j; next = j; }
+        if (last_space > ls) {
+          cut = last_space;
+          next = last_space + 1;
+        }
+        if (cut == ls) {
+          cut = j;
+          next = j;
+        }
         if (next == ls) {
-          // Nothing fits (a character wider than the box): skip one.
+          // nothing fits (a character wider than the box): skip one.
           var cp2: int32 = 0;
           next = ls + tui_utf8_next(s.chars, n, ls, &cp2);
           cut = next;
@@ -150,7 +194,7 @@ export fn tui_span(text: string, st: TuiStyle) -> TuiSpan {
   return s;
 }
 
-// Spans one after another on a line, clipped to w columns. Returns columns.
+// spans one after another on a line, clipped to w columns. returns columns.
 export fn tui_spans(b: TuiBuf*, x: int32, y: int32, w: int32, spans: TuiSpan[]) -> int32 {
   var col: int32 = 0;
   for sp in spans {
@@ -160,16 +204,20 @@ export fn tui_spans(b: TuiBuf*, x: int32, y: int32, w: int32, spans: TuiSpan[]) 
   return col;
 }
 
-// Where a scroll list or table is: the selected row (-1 for none) and the
-// first row shown. Keep one per widget between frames.
+// where a scroll list or table is: the selected row (-1 for none) and the
+// first row shown. keep one per widget between frames.
 export struct TuiScroll {
   selected: int32;
   offset: int32;
 }
 
-// Moves the offset so the selected row shows in `visible` rows.
+// moves the offset so the selected row shows in `visible` rows.
 export fn tui_scroll_fit(s: TuiScroll*, count: int32, visible: int32) {
-  if (count <= 0) { s->selected = -1; s->offset = 0; return; }
+  if (count <= 0) {
+    s->selected = -1;
+    s->offset = 0;
+    return;
+  }
   if (s->selected >= count) { s->selected = count - 1; }
   if (visible < 1) { visible = 1; }
   if (s->selected >= 0) {
@@ -180,9 +228,12 @@ export fn tui_scroll_fit(s: TuiScroll*, count: int32, visible: int32) {
   if (s->offset < 0) { s->offset = 0; }
 }
 
-// Moves the selection by delta rows (negative is up), within 0..count-1.
+// moves the selection by delta rows (negative is up), within 0..count-1.
 export fn tui_scroll_move(s: TuiScroll*, delta: int32, count: int32) {
-  if (count <= 0) { s->selected = -1; return; }
+  if (count <= 0) {
+    s->selected = -1;
+    return;
+  }
   var v: int32 = s->selected + delta;
   if (s->selected < 0) { v = 0; }
   if (v < 0) { v = 0; }
@@ -194,8 +245,15 @@ fn tui_row_fill(b: TuiBuf*, x: int32, y: int32, w: int32, st: TuiStyle) {
   for i in 0..w { tui_buf_set_cp(b, x + i, y, 32, st); }
 }
 
-// A scrolling list; the selected item is drawn in sel_st across the whole row.
-export fn tui_list(b: TuiBuf*, r: TuiRect, items: string[], s: TuiScroll*, st: TuiStyle, sel_st: TuiStyle) {
+// a scrolling list. the selected item is drawn in sel_st across the whole row.
+export fn tui_list(
+  b: TuiBuf*,
+  r: TuiRect,
+  items: string[],
+  s: TuiScroll*,
+  st: TuiStyle,
+  sel_st: TuiStyle
+) {
   var count: int32 = (int32)items.length;
   tui_scroll_fit(s, count, r.h);
   for row in 0..r.h {
@@ -210,8 +268,17 @@ export fn tui_list(b: TuiBuf*, r: TuiRect, items: string[], s: TuiScroll*, st: T
   }
 }
 
-// A vertical scrollbar in the one-column rectangle r, its thumb sized by the share of content shown.
-export fn tui_scrollbar(b: TuiBuf*, r: TuiRect, total: int32, offset: int32, visible: int32, track_st: TuiStyle, thumb_st: TuiStyle) {
+// a vertical scrollbar in the one-column rectangle r, its thumb sized by the share of content
+// shown.
+export fn tui_scrollbar(
+  b: TuiBuf*,
+  r: TuiRect,
+  total: int32,
+  offset: int32,
+  visible: int32,
+  track_st: TuiStyle,
+  thumb_st: TuiStyle
+) {
   if (r.h <= 0 || r.w <= 0) { return; }
   for y in 0..r.h { tui_buf_set_cp(b, r.x, r.y + y, 0x2502, track_st); }
   if (total <= visible || total <= 0) { return; }
@@ -223,9 +290,20 @@ export fn tui_scrollbar(b: TuiBuf*, r: TuiRect, total: int32, offset: int32, vis
   for y in top..top + size { tui_buf_set_cp(b, r.x, r.y + y, 0x2588, thumb_st); }
 }
 
-// A table: a header row, then cells row-major (cells[row * ncols + col], ncols = headers.length).
-// aligns gives TUI_LEFT/CENTER/RIGHT per column (empty: all left); the selected row is drawn in sel_st.
-export fn tui_table(b: TuiBuf*, r: TuiRect, headers: string[], cells: string[], widths: TuiLen[], aligns: int32[], s: TuiScroll*, head_st: TuiStyle, st: TuiStyle, sel_st: TuiStyle) {
+// a table: a header row, then cells row-major (cells[row * ncols + col], ncols = headers.length).
+// aligns gives TUI_LEFT/CENTER/RIGHT per column (empty: all left). the selected row uses sel_st.
+export fn tui_table(
+  b: TuiBuf*,
+  r: TuiRect,
+  headers: string[],
+  cells: string[],
+  widths: TuiLen[],
+  aligns: int32[],
+  s: TuiScroll*,
+  head_st: TuiStyle,
+  st: TuiStyle,
+  sel_st: TuiStyle
+) {
   var ncols: int32 = (int32)headers.length;
   if (ncols == 0 || r.h <= 0) { return; }
   if (ncols > 64) { ncols = 64; }

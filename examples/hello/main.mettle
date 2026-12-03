@@ -1,4 +1,4 @@
-// The README example: a box that counts timer ticks.
+// the README example: a box that counts timer ticks.
 import "tui/tui";
 
 fn main() -> int32 {

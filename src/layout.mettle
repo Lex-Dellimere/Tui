@@ -1,4 +1,4 @@
-// Splitting a rectangle into rows or columns by fixed, percent and fill sizes.
+// splitting a rectangle into rows or columns by fixed, percent and fill sizes.
 
 import "types";
 
@@ -24,14 +24,14 @@ export fn tui_percent(p: int32) -> TuiLen {
   return l;
 }
 
-// Takes what is left, shared with other fills by weight.
+// takes what is left, shared with other fills by weight.
 export fn tui_fill_len(weight: int32) -> TuiLen {
   var l: TuiLen = { kind: TUI_LEN_FILL, v: weight };
   return l;
 }
 
-// Splits r into parts written to out, gap cells apart: fixed and percent parts first while room lasts,
-// fills share the rest. Returns the number of parts.
+// splits r into parts written to out, gap cells apart: fixed and percent parts first while room
+// lasts, fills share the rest. returns the number of parts.
 export fn tui_split(r: TuiRect, dir: int32, lens: TuiLen[], gap: int32, out: TuiRect*) -> int32 {
   var n: int32 = (int32)lens.length;
   if (n == 0) { return 0; }
@@ -94,7 +94,7 @@ export fn tui_inset_xy(r: TuiRect, dx: int32, dy: int32) -> TuiRect {
   return tui_rect(r.x + dx, r.y + dy, r.w - 2 * dx, r.h - 2 * dy);
 }
 
-// A w by h rectangle centred in r (clipped to r).
+// a w by h rectangle centred in r (clipped to r).
 export fn tui_center(r: TuiRect, w: int32, h: int32) -> TuiRect {
   if (w > r.w) { w = r.w; }
   if (h > r.h) { h = r.h; }

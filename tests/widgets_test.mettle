@@ -1,4 +1,4 @@
-// Layout and widgets, checked as exact screens.
+// layout and widgets, checked as exact screens.
 import "std/io";
 import "tui/tui";
 import "tutil";
@@ -21,7 +21,7 @@ fn test_layout() {
   t_eq("weighted 1", (int64)parts[0].h, 3);
   t_eq("weighted 2", (int64)parts[1].h, 7);
   t_eq("weighted y", (int64)parts[1].y, 3);
-  // Too little room: fixed parts are cut, nothing goes negative.
+  // too little room: fixed parts are cut, nothing goes negative.
   var big: TuiLen[2] = [tui_fixed(8), tui_fixed(8)];
   tui_split(tui_rect(0, 0, 10, 1), TUI_COLS, big, 0, &parts[0]);
   t_eq("cut first", (int64)parts[0].w, 8);
@@ -104,12 +104,18 @@ fn test_charts() {
   var b: TuiBuf* = fresh(4, 1);
   defer tui_buf_free(b);
   tui_gauge(b, tui_buf_area(b), 0.5, "", TUI_GREEN, TUI_BLACK, TUI_WHITE);
-  t_ok("gauge half", tui_buf_cell(b, 1, 0)->style.bg == TUI_GREEN && tui_buf_cell(b, 2, 0)->style.bg == TUI_BLACK);
+  t_ok(
+    "gauge half",
+    tui_buf_cell(b, 1, 0)->style.bg == TUI_GREEN && tui_buf_cell(b, 2, 0)->style.bg == TUI_BLACK
+  );
   tui_gauge(b, tui_buf_area(b), 0.3, "", TUI_GREEN, TUI_BLACK, TUI_WHITE);
   // 0.3 * 4 cells * 8 = 9.6 -> 10 eighths: one full cell and 2/8.
   t_str("gauge partial", tui_buf_row(b, 0), " ▎  ");
   tui_gauge(b, tui_buf_area(b), 1.0, "ok", TUI_GREEN, TUI_BLACK, TUI_WHITE);
-  t_ok("gauge label", tui_buf_cell(b, 1, 0)->text[0] == (uint8)111 && tui_buf_cell(b, 1, 0)->style.bg == TUI_GREEN);
+  t_ok(
+    "gauge label",
+    tui_buf_cell(b, 1, 0)->text[0] == (uint8)111 && tui_buf_cell(b, 1, 0)->style.bg == TUI_GREEN
+  );
   tui_gauge(b, tui_buf_area(b), 0.0 / 0.0, "", TUI_GREEN, TUI_BLACK, TUI_WHITE);
   t_ok("gauge nan", tui_buf_cell(b, 0, 0)->style.bg == TUI_BLACK);
 
@@ -133,7 +139,7 @@ fn test_charts() {
   var cb: TuiBuf* = fresh(2, 1);
   defer tui_buf_free(cb);
   tui_canvas_draw(cb, cv, 0, 0, TUI_DEFAULT);
-  // Dots (0,0) (1,1) in cell 0 and (2,2) (3,3) in cell 1.
+  // dots (0,0) (1,1) in cell 0 and (2,2) (3,3) in cell 1.
   t_str("braille line", tui_buf_row(cb, 0), "⠑⢄");
   tui_canvas_free(cv);
 

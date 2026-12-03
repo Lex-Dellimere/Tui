@@ -1,4 +1,4 @@
-// Input parsing: keys, modifiers, mouse, paste, and random bytes.
+// input parsing: keys, modifiers, mouse, paste, and random bytes.
 import "std/io";
 import "tui/tui";
 import "tutil";
@@ -50,16 +50,25 @@ fn test_keys() {
 }
 
 fn test_ctrl_bytes() {
-  // Control bytes 0x01 to 0x1a are Ctrl + letter, except Tab, Enter and Backspace.
+  // control bytes 0x01 to 0x1a are Ctrl + letter, except Tab, Enter and Backspace.
   var b: uint8[1];
   var ev: TuiEvent;
   for i in 1..27 {
     b[0] = (uint8)i;
     tui_input_feed(g_in, &b[0], 1);
     tui_input_next(g_in, &ev, true);
-    if (i == 8) { t_eq("ctrl h", (int64)ev.key, (int64)TUI_KEY_BACKSPACE); continue; }
-    if (i == 9) { t_eq("ctrl i", (int64)ev.key, (int64)TUI_KEY_TAB); continue; }
-    if (i == 10 || i == 13) { t_eq("ctrl j/m", (int64)ev.key, (int64)TUI_KEY_ENTER); continue; }
+    if (i == 8) {
+      t_eq("ctrl h", (int64)ev.key, (int64)TUI_KEY_BACKSPACE);
+      continue;
+    }
+    if (i == 9) {
+      t_eq("ctrl i", (int64)ev.key, (int64)TUI_KEY_TAB);
+      continue;
+    }
+    if (i == 10 || i == 13) {
+      t_eq("ctrl j/m", (int64)ev.key, (int64)TUI_KEY_ENTER);
+      continue;
+    }
     t_eq("ctrl letter", (int64)ev.ch, (int64)(96 + i));
     t_eq("ctrl mod", (int64)ev.mods, (int64)TUI_MOD_CTRL);
   }
@@ -73,7 +82,10 @@ fn test_split() {
   tui_input_feed_str(g_in, t_esc("`[1;"));
   t_ok("partial waits", !tui_input_next(g_in, &ev, false));
   tui_input_feed_str(g_in, "5A");
-  t_ok("partial done", tui_input_next(g_in, &ev, false) && ev.key == TUI_KEY_UP && ev.mods == TUI_MOD_CTRL);
+  t_ok(
+    "partial done",
+    tui_input_next(g_in, &ev, false) && ev.key == TUI_KEY_UP && ev.mods == TUI_MOD_CTRL
+  );
   tui_input_feed_str(g_in, t_esc("`"));
   t_ok("esc waits", !tui_input_next(g_in, &ev, false));
   t_ok("esc forced", tui_input_next(g_in, &ev, true) && ev.key == TUI_KEY_ESC);
@@ -135,7 +147,7 @@ fn test_focus() {
 }
 
 fn test_fuzz() {
-  // Random bytes, biased toward ESC, '[', digits and ';': never a crash,
+  // random bytes, biased toward ESC, '[', digits and semicolons. never a crash,
   // never a stuck buffer, every mouse event in range.
   t_seed(12345);
   var buf: uint8[64];
@@ -163,7 +175,7 @@ fn test_fuzz() {
       }
     }
     if (round % 3 == 0) {
-      // Forced: everything that is not a paste is used up.
+      // forced: everything that is not a paste is used up.
       if (!g_in->in_paste && tui_input_pending(g_in)) { t_ok("fuzz drained", false); }
     }
   }

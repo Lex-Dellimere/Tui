@@ -1,9 +1,7 @@
-// The colours, styles, cells, rectangles and cell buffer types.
+// the colours, styles, cells, rectangles and cell buffer types.
 
-// A colour is one uint32. The top byte says what kind it is:
-//   0x00......  the terminal's default colour
-//   0x01....NN  palette index NN (0-15 are the 16 basic colours, 16-255 xterm)
-//   0x02RRGGBB  24-bit true colour
+// a colour is one uint32, kind in the top byte: 0x00 terminal default, 0x01 palette index NN in
+// the low byte (0-15 basic, 16-255 xterm), 0x02 24-bit true colour as RRGGBB.
 export const TUI_DEFAULT: uint32 = 0;
 export const TUI_KIND_INDEX: uint32 = 0x01000000;
 export const TUI_KIND_RGB: uint32 = 0x02000000;
@@ -22,7 +20,8 @@ export struct TuiStyle {
   attrs: uint16;
 }
 
-// One screen cell: text is the UTF-8 of one grapheme, width is 1 or 2, and 0 for the cell right of a wide character.
+// one screen cell: text is the UTF-8 of one grapheme, width is 1 or 2, and 0 for the cell right of
+// a wide character.
 export const TUI_CELL_BYTES = 24;
 
 export struct TuiCell {

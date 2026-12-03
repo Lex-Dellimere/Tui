@@ -1,4 +1,4 @@
-// The cell buffer: create, clear, write text, dump as text.
+// the cell buffer: create, clear, write text, dump as text.
 
 import "std/mem";
 import "std/conv";
@@ -53,13 +53,13 @@ export fn tui_buf_area(b: TuiBuf*) -> TuiRect {
   return tui_rect(0, 0, b->w, b->h);
 }
 
-// The cell at (x, y), or 0 when it is off the buffer.
+// the cell at (x, y), or 0 when it is off the buffer.
 export fn tui_buf_cell(b: TuiBuf*, x: int32, y: int32) -> TuiCell* {
   if (x < 0 || y < 0 || x >= b->w || y >= b->h) { return (TuiCell*)0; }
   return &b->cells[(int64)y * (int64)b->w + (int64)x];
 }
 
-// Blanks the other half of a wide character when one half is overwritten.
+// blanks the other half of a wide character when one half is overwritten.
 fn tui_buf_unsplit(b: TuiBuf*, x: int32, y: int32) {
   var c: TuiCell* = tui_buf_cell(b, x, y);
   if (c == 0) { return; }
@@ -72,11 +72,19 @@ fn tui_buf_unsplit(b: TuiBuf*, x: int32, y: int32) {
   }
 }
 
-export fn tui_buf_set(b: TuiBuf*, x: int32, y: int32, p: uint8*, n: int32, width: int32, st: TuiStyle) {
+export fn tui_buf_set(
+  b: TuiBuf*,
+  x: int32,
+  y: int32,
+  p: uint8*,
+  n: int32,
+  width: int32,
+  st: TuiStyle
+) {
   var c: TuiCell* = tui_buf_cell(b, x, y);
   if (c == 0) { return; }
   if (width == 2 && x + 1 >= b->w) {
-    // No room for the right half: draw a space instead, as terminals do.
+    // no room for the right half: draw a space instead, as terminals do.
     tui_buf_unsplit(b, x, y);
     tui_cell_blank(c, st);
     return;
@@ -119,9 +127,16 @@ export fn tui_fill(b: TuiBuf*, r: TuiRect, cp: int32, st: TuiStyle) {
   }
 }
 
-// Writes text at (x, y), clipped to max_w columns. Joins marks, ZWJ emoji and flag pairs into one cell,
-// skips control characters and returns the columns used.
-export fn tui_put_clip(b: TuiBuf*, x: int32, y: int32, s: string, max_w: int32, st: TuiStyle) -> int32 {
+// writes text at (x, y), clipped to max_w columns. joins marks, ZWJ emoji and flag pairs into one
+// cell, skips control characters and returns the columns used.
+export fn tui_put_clip(
+  b: TuiBuf*,
+  x: int32,
+  y: int32,
+  s: string,
+  max_w: int32,
+  st: TuiStyle
+) -> int32 {
   var n: int64 = (int64)s.length;
   var i: int64 = 0;
   var col: int32 = 0;
@@ -134,7 +149,11 @@ export fn tui_put_clip(b: TuiBuf*, x: int32, y: int32, s: string, max_w: int32, 
     var len: int64 = tui_utf8_next(s.chars, n, i, &cp);
     i = i + len;
     var w: int32 = tui_cp_width(cp);
-    if (w < 0) { join_next = false; ri_open = false; continue; }
+    if (w < 0) {
+      join_next = false;
+      ri_open = false;
+      continue;
+    }
     var joins: bool = w == 0 || join_next;
     if (tui_is_regional(cp) && ri_open) { joins = true; }
     if (joins && last_x >= 0) {
@@ -182,7 +201,7 @@ export fn tui_buf_blit(dst: TuiBuf*, src: TuiBuf*, x: int32, y: int32) {
   }
 }
 
-// The buffer as text, one line per row ending in "\n"; trailing spaces stay. Caller frees chars.
+// the buffer as text, one line per row ending in "\n", trailing spaces kept. caller frees chars.
 export fn tui_buf_text(b: TuiBuf*) -> string {
   var cap: int64 = (int64)b->w * (int64)b->h * (int64)4 + (int64)b->h + 1;
   var out: uint8* = (uint8*)malloc(cap);
@@ -195,7 +214,10 @@ export fn tui_buf_text(b: TuiBuf*) -> string {
         cap = cap * 2 + (int64)c->len;
         out = (uint8*)realloc(out, cap);
       }
-      for k in 0..(int32)c->len { out[o] = c->text[k]; o = o + 1; }
+      for k in 0..(int32)c->len {
+        out[o] = c->text[k];
+        o = o + 1;
+      }
     }
     out[o] = (uint8)10;
     o = o + 1;
@@ -203,7 +225,7 @@ export fn tui_buf_text(b: TuiBuf*) -> string {
   return str_from_bytes((cstring)out, o);
 }
 
-// One row of the buffer as text, without the line end. Caller frees.
+// one row of the buffer as text, without the line end. caller frees.
 export fn tui_buf_row(b: TuiBuf*, y: int32) -> string {
   var cap: int64 = (int64)b->w * (int64)TUI_CELL_BYTES + 1;
   var out: uint8* = (uint8*)malloc(cap);
@@ -212,7 +234,10 @@ export fn tui_buf_row(b: TuiBuf*, y: int32) -> string {
     for x in 0..b->w {
       var c: TuiCell* = &b->cells[(int64)y * (int64)b->w + (int64)x];
       if (c->width == (uint8)0) { continue; }
-      for k in 0..(int32)c->len { out[o] = c->text[k]; o = o + 1; }
+      for k in 0..(int32)c->len {
+        out[o] = c->text[k];
+        o = o + 1;
+      }
     }
   }
   return str_from_bytes((cstring)out, o);

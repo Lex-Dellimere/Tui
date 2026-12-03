@@ -1,4 +1,4 @@
-// tui: terminal user interfaces in pure Mettle. Re-exports every module below.
+// tui: terminal user interfaces in pure Mettle. re-exports every module below.
 
 import "types";
 import "color";

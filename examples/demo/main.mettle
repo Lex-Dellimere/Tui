@@ -1,4 +1,5 @@
-// A live dashboard. Keys: up/down or the wheel to move, click to select, b switches graph style, q quits.
+// a live dashboard. keys: up/down or the wheel to move, click to select, b switches graph style, q
+// quits.
 import "std/io";
 import "std/math";
 import "tui/tui";
@@ -54,14 +55,36 @@ fn draw(t: Tui*, sel: TuiScroll*, block_mode: bool) {
   var lab: TuiStyle = tui_style_fg(tui_hex(0xAAAAAA));
   if (left.h >= 1) {
     tui_put(b, left.x, left.y, "mem", lab);
-    tui_meter(b, tui_rect(left.x + 4, left.y, left.w - 4, 1), g_mem[HIST - 1] / 100.0, stops, tui_hex(0x303030), 0);
+    tui_meter(
+      b,
+      tui_rect(left.x + 4, left.y, left.w - 4, 1),
+      g_mem[HIST - 1] / 100.0,
+      stops,
+      tui_hex(0x303030),
+      0
+    );
   }
   if (left.h >= 2) {
     tui_put(b, left.x, left.y + 1, "net", lab);
-    tui_gauge(b, tui_rect(left.x + 4, left.y + 1, left.w - 4, 1), g_net[HIST - 1] / 100.0, "", tui_hex(0x5FAFFF), tui_hex(0x262626), TUI_WHITE);
+    tui_gauge(
+      b,
+      tui_rect(left.x + 4, left.y + 1, left.w - 4, 1),
+      g_net[HIST - 1] / 100.0,
+      "",
+      tui_hex(0x5FAFFF),
+      tui_hex(0x262626),
+      TUI_WHITE
+    );
   }
   if (left.h >= 3) {
-    tui_sparkline(b, tui_rect(left.x, left.y + 2, left.w, left.h - 2), view(&g_net[0]), 100.0, tui_hex(0x5FAFFF), tui_no_stops());
+    tui_sparkline(
+      b,
+      tui_rect(left.x, left.y + 2, left.w, left.h - 2),
+      view(&g_net[0]),
+      100.0,
+      tui_hex(0x5FAFFF),
+      tui_no_stops()
+    );
   }
 
   var right: TuiRect = tui_block(b, cols[1], TUI_BORDER_ROUNDED, frame, "processes", title);

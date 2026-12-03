@@ -1,4 +1,4 @@
-// The headless session: events, timers and quitting.
+// the headless session: events, timers and quitting.
 import "std/io";
 import "tui/tui";
 import "tutil";
@@ -33,7 +33,10 @@ fn main() -> int32 {
   t_ok("ctrl-c quits", tui_poll(t, 0, &ev) && ev.kind == TUI_EV_QUIT);
   tui_set_ctrl_c_quits(t, false);
   tui_input_feed(t->input, &cc[0], 1);
-  t_ok("ctrl-c as key", tui_poll(t, 0, &ev) && ev.kind == TUI_EV_KEY && ev.ch == 99 && ev.mods == TUI_MOD_CTRL);
+  t_ok(
+    "ctrl-c as key",
+    tui_poll(t, 0, &ev) && ev.kind == TUI_EV_KEY && ev.ch == 99 && ev.mods == TUI_MOD_CTRL
+  );
 
   var b: TuiBuf* = tui_frame(t);
   tui_put(b, 0, 0, "> ", tui_style_default());

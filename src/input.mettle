@@ -1,6 +1,5 @@
-// Input: bytes from the terminal to key, mouse, paste and focus events.
-// Handles UTF-8, C0 and Alt keys, CSI and SS3 keys with xterm modifiers, kitty CSI u, SGR mouse (1006), focus and paste (2004).
-// The parser is a pure function of the bytes; bad or unknown sequences are dropped.
+// input: terminal bytes to key, mouse, paste and focus events (UTF-8, C0, Alt, CSI, SS3, kitty
+// CSI u, SGR mouse, focus, paste), a pure function of the bytes. bad sequences are dropped.
 
 import "std/mem";
 import "std/conv";
@@ -16,7 +15,7 @@ export const TUI_EV_TIMER = 5;
 export const TUI_EV_FOCUS = 6;
 export const TUI_EV_QUIT = 7;   // Ctrl-C, SIGINT, SIGTERM or SIGHUP
 
-// Keys. TUI_KEY_CHAR carries the character in ch.
+// keys. TUI_KEY_CHAR carries the character in ch.
 export const TUI_KEY_CHAR = 1;
 export const TUI_KEY_ENTER = 2;
 export const TUI_KEY_TAB = 3;
@@ -34,7 +33,7 @@ export const TUI_KEY_INSERT = 14;
 export const TUI_KEY_DELETE = 15;
 export const TUI_KEY_F1 = 21;   // F1 to F12 are TUI_KEY_F1 + 0 .. 11
 
-// Modifier bits (xterm's parameter minus one).
+// modifier bits (xterm's parameter minus one).
 export const TUI_MOD_SHIFT = 1;
 export const TUI_MOD_ALT = 2;
 export const TUI_MOD_CTRL = 4;
@@ -67,7 +66,7 @@ export struct TuiEvent {
   h: int32;
   timer: int32;
   focus: bool;     // gained (true) or lost focus
-  text: string;    // pasted text; valid until the next event is read
+  text: string;    // pasted text, valid until the next event is read
 }
 
 const TUI_IN_CAP = 8192;
@@ -98,7 +97,7 @@ export fn tui_input_room(in: TuiInput*) -> int64 {
   return TUI_IN_CAP - in->len;
 }
 
-// Adds bytes read from the terminal. Bytes past the free room are dropped.
+// adds bytes read from the terminal. bytes past the free room are dropped.
 export fn tui_input_feed(in: TuiInput*, p: uint8*, n: int64) {
   var room: int64 = TUI_IN_CAP - in->len;
   if (n > room) { n = room; }
@@ -128,7 +127,7 @@ fn tui_ev_key(ev: TuiEvent*, key: int32, ch: int32, mods: int32) {
   ev->mods = mods;
 }
 
-// Bytes in the UTF-8 sequence that starts with b (1 for a bad lead byte).
+// bytes in the UTF-8 sequence that starts with b (1 for a bad lead byte).
 fn tui_utf8_need(b: int32) -> int64 {
   if (b >= 0xC2 && b <= 0xDF) { return 2; }
   if (b >= 0xE0 && b <= 0xEF) { return 3; }
@@ -136,20 +135,41 @@ fn tui_utf8_need(b: int32) -> int64 {
   return 1;
 }
 
-// One key that is not an escape sequence. Returns bytes used, 0 if more
+// one key that is not an escape sequence. returns bytes used, 0 if more
 // bytes are needed.
 fn tui_parse_plain(p: uint8*, n: int64, ev: TuiEvent*, force: bool) -> int64 {
   var b: int32 = (int32)p[0];
-  if (b == 13 || b == 10) { tui_ev_key(ev, TUI_KEY_ENTER, 0, 0); return 1; }
-  if (b == 9) { tui_ev_key(ev, TUI_KEY_TAB, 0, 0); return 1; }
-  if (b == 127 || b == 8) { tui_ev_key(ev, TUI_KEY_BACKSPACE, 0, 0); return 1; }
-  if (b == 0) { tui_ev_key(ev, TUI_KEY_CHAR, 32, TUI_MOD_CTRL); return 1; }
-  if (b >= 1 && b <= 26) { tui_ev_key(ev, TUI_KEY_CHAR, 96 + b, TUI_MOD_CTRL); return 1; }
-  if (b >= 28 && b <= 31) { tui_ev_key(ev, TUI_KEY_CHAR, 64 + b, TUI_MOD_CTRL); return 1; }
-  if (b < 128) { tui_ev_key(ev, TUI_KEY_CHAR, b, 0); return 1; }
+  if (b == 13 || b == 10) {
+    tui_ev_key(ev, TUI_KEY_ENTER, 0, 0);
+    return 1;
+  }
+  if (b == 9) {
+    tui_ev_key(ev, TUI_KEY_TAB, 0, 0);
+    return 1;
+  }
+  if (b == 127 || b == 8) {
+    tui_ev_key(ev, TUI_KEY_BACKSPACE, 0, 0);
+    return 1;
+  }
+  if (b == 0) {
+    tui_ev_key(ev, TUI_KEY_CHAR, 32, TUI_MOD_CTRL);
+    return 1;
+  }
+  if (b >= 1 && b <= 26) {
+    tui_ev_key(ev, TUI_KEY_CHAR, 96 + b, TUI_MOD_CTRL);
+    return 1;
+  }
+  if (b >= 28 && b <= 31) {
+    tui_ev_key(ev, TUI_KEY_CHAR, 64 + b, TUI_MOD_CTRL);
+    return 1;
+  }
+  if (b < 128) {
+    tui_ev_key(ev, TUI_KEY_CHAR, b, 0);
+    return 1;
+  }
   var need: int64 = tui_utf8_need(b);
   if (n < need && !force) {
-    // Wait for the rest only if the bytes so far are valid continuations.
+    // wait for the rest only if the bytes so far are valid continuations.
     var ok: bool = true;
     for k: int64 in 1..n {
       if (((int32)p[k] & 0xC0) != 0x80) { ok = false; }
@@ -167,7 +187,7 @@ fn tui_mods_from(param: int32) -> int32 {
   return (param - 1) & 15;
 }
 
-// A key from a CSI or SS3 final byte, or 0.
+// a key from a CSI or SS3 final byte, or 0.
 fn tui_final_key(f: int32) -> int32 {
   if (f == 65) { return TUI_KEY_UP; }
   if (f == 66) { return TUI_KEY_DOWN; }
@@ -179,7 +199,7 @@ fn tui_final_key(f: int32) -> int32 {
   return 0;
 }
 
-// The key for "CSI n ~", or 0.
+// the key for "CSI n ~", or 0.
 fn tui_tilde_key(n: int32) -> int32 {
   switch (n) {
     case 1: { return TUI_KEY_HOME; }
@@ -209,7 +229,7 @@ fn tui_tilde_key(n: int32) -> int32 {
 const TUI_MAX_PARAMS = 8;
 const TUI_MAX_SEQ = 64;
 
-// A CSI sequence starting at p[0] = ESC, p[1] = '['.
+// a CSI sequence starting at p[0] = ESC, p[1] = '['.
 fn tui_parse_csi(in: TuiInput*, p: uint8*, n: int64, ev: TuiEvent*) -> int64 {
   var params: int32[8];
   var np: int32 = 0;
@@ -225,16 +245,27 @@ fn tui_parse_csi(in: TuiInput*, p: uint8*, n: int64, ev: TuiEvent*) -> int64 {
   while (i < n) {
     var b: int32 = (int32)p[i];
     if (b >= 48 && b <= 57) {
-      if (!sub && cur < 100000) { cur = cur * 10 + (b - 48); have = true; }
+      if (!sub && cur < 100000) {
+        cur = cur * 10 + (b - 48);
+        have = true;
+      }
     } else if (b == 59) {
-      if (np < TUI_MAX_PARAMS) { params[np] = cur; np = np + 1; }
-      cur = 0; have = false; sub = false;
+      if (np < TUI_MAX_PARAMS) {
+        params[np] = cur;
+        np = np + 1;
+      }
+      cur = 0;
+      have = false;
+      sub = false;
     } else if (b == 58) {
       sub = true;
     } else if (b >= 0x20 && b <= 0x3F) {
       // other parameter or intermediate bytes: ignored
     } else if (b >= 0x40 && b <= 0x7E) {
-      if ((have || np > 0) && np < TUI_MAX_PARAMS) { params[np] = cur; np = np + 1; }
+      if ((have || np > 0) && np < TUI_MAX_PARAMS) {
+        params[np] = cur;
+        np = np + 1;
+      }
       var used: int64 = i + 1;
       tui_ev_clear(ev);
       var p0: int32 = 0;
@@ -251,22 +282,32 @@ fn tui_parse_csi(in: TuiInput*, p: uint8*, n: int64, ev: TuiEvent*) -> int64 {
       }
       if (priv != 0) { return used; }
       if (b == 126) {
-        if (p0 == 200) { in->in_paste = true; tui_out_reset(in->paste); return used; }
+        if (p0 == 200) {
+          in->in_paste = true;
+          tui_out_reset(in->paste);
+          return used;
+        }
         if (p0 == 201) { return used; }
         var k: int32 = tui_tilde_key(p0);
         if (k != 0) { tui_ev_key(ev, k, 0, tui_mods_from(p1)); }
         return used;
       }
-      if (b == 117) {   // kitty: CSI code ; mods u
+      if (b == 117) {   // kitty key report, ending in u
         var mods: int32 = tui_mods_from(p1);
         if (p0 == 13) { tui_ev_key(ev, TUI_KEY_ENTER, 0, mods); }
         else if (p0 == 9) { tui_ev_key(ev, TUI_KEY_TAB, 0, mods); }
         else if (p0 == 127) { tui_ev_key(ev, TUI_KEY_BACKSPACE, 0, mods); }
         else if (p0 == 27) { tui_ev_key(ev, TUI_KEY_ESC, 0, mods); }
-        else if (p0 >= 32 && p0 <= 0x10FFFF && !(p0 >= 0xD800 && p0 <= 0xDFFF)) { tui_ev_key(ev, TUI_KEY_CHAR, p0, mods); }
+        else if (p0 >= 32 && p0 <= 0x10FFFF && !(p0 >= 0xD800 && p0 <= 0xDFFF)) {
+          tui_ev_key(ev, TUI_KEY_CHAR, p0, mods);
+        }
         return used;
       }
-      if (b == 90) { tui_ev_key(ev, TUI_KEY_TAB, 0, TUI_MOD_SHIFT); return used; }   // CSI Z
+      // CSI Z
+      if (b == 90) {
+        tui_ev_key(ev, TUI_KEY_TAB, 0, TUI_MOD_SHIFT);
+        return used;
+      }
       if (b == 73 || b == 79) {   // focus in / out
         if (np == 0) {
           ev->kind = TUI_EV_FOCUS;
@@ -278,12 +319,15 @@ fn tui_parse_csi(in: TuiInput*, p: uint8*, n: int64, ev: TuiEvent*) -> int64 {
       if (fk != 0) { tui_ev_key(ev, fk, 0, tui_mods_from(p1)); }
       return used;
     } else {
-      // A control byte inside the sequence: drop what came before it.
+      // a control byte inside the sequence: drop what came before it.
       tui_ev_clear(ev);
       return i;
     }
     i = i + 1;
-    if (i >= TUI_MAX_SEQ) { tui_ev_clear(ev); return i; }
+    if (i >= TUI_MAX_SEQ) {
+      tui_ev_clear(ev);
+      return i;
+    }
   }
   return 0;
 }
@@ -305,13 +349,21 @@ fn tui_parse_sgr_mouse(ev: TuiEvent*, cb: int32, cx: int32, cy: int32, release: 
   }
   ev->button = low;
   if ((cb & 32) != 0) {
-    if (low == 3) { ev->action = TUI_MOUSE_MOVE; } else { ev->action = TUI_MOUSE_DRAG; }
+    if (low == 3) {
+      ev->action = TUI_MOUSE_MOVE;
+    } else {
+      ev->action = TUI_MOUSE_DRAG;
+    }
     return;
   }
-  if (release) { ev->action = TUI_MOUSE_RELEASE; } else { ev->action = TUI_MOUSE_PRESS; }
+  if (release) {
+    ev->action = TUI_MOUSE_RELEASE;
+  } else {
+    ev->action = TUI_MOUSE_PRESS;
+  }
 }
 
-// One event from the bytes at p. Returns bytes used (the event may be
+// one event from the bytes at p. returns bytes used (the event may be
 // TUI_EV_NONE for a dropped sequence), or 0 when more bytes are needed.
 fn tui_parse_one(in: TuiInput*, p: uint8*, n: int64, ev: TuiEvent*, force: bool) -> int64 {
   tui_ev_clear(ev);
@@ -327,7 +379,10 @@ fn tui_parse_one(in: TuiInput*, p: uint8*, n: int64, ev: TuiEvent*, force: bool)
     var r: int64 = tui_parse_csi(in, p, n, ev);
     if (r == 0 && force) {
       // "ESC [" with nothing after it: Alt+[.
-      if (n == 2) { tui_ev_key(ev, TUI_KEY_CHAR, 91, TUI_MOD_ALT); return 2; }
+      if (n == 2) {
+        tui_ev_key(ev, TUI_KEY_CHAR, 91, TUI_MOD_ALT);
+        return 2;
+      }
       tui_ev_clear(ev);
       return n;
     }
@@ -340,7 +395,10 @@ fn tui_parse_one(in: TuiInput*, p: uint8*, n: int64, ev: TuiEvent*, force: bool)
       return 2;
     }
     var k: int32 = tui_final_key((int32)p[2]);
-    if (k != 0) { tui_ev_key(ev, k, 0, 0); return 3; }
+    if (k != 0) {
+      tui_ev_key(ev, k, 0, 0);
+      return 3;
+    }
     tui_ev_key(ev, TUI_KEY_CHAR, 79, TUI_MOD_ALT);
     return 2;
   }
@@ -355,16 +413,20 @@ fn tui_parse_one(in: TuiInput*, p: uint8*, n: int64, ev: TuiEvent*, force: bool)
 }
 
 fn tui_input_drop(in: TuiInput*, k: int64) {
-  if (k >= in->len) { in->len = 0; return; }
+  if (k >= in->len) {
+    in->len = 0;
+    return;
+  }
   memmove(in->buf, in->buf + k, in->len - k);
   in->len = in->len - k;
 }
 
-// Finds ESC [ 2 0 1 ~ in the buffer; -1 if absent.
+// finds ESC [ 2 0 1 ~ in the buffer, or returns -1.
 fn tui_find_paste_end(p: uint8*, n: int64) -> int64 {
   var i: int64 = 0;
   while (i + 6 <= n) {
-    if (p[i] == (uint8)27 && p[i + 1] == (uint8)91 && p[i + 2] == (uint8)50 && p[i + 3] == (uint8)48 && p[i + 4] == (uint8)49 && p[i + 5] == (uint8)126) {
+    if (p[i] == (uint8)27 && p[i + 1] == (uint8)91 && p[i + 2] == (uint8)50 &&
+        p[i + 3] == (uint8)48 && p[i + 4] == (uint8)49 && p[i + 5] == (uint8)126) {
       return i;
     }
     i = i + 1;
@@ -372,15 +434,15 @@ fn tui_find_paste_end(p: uint8*, n: int64) -> int64 {
   return -1;
 }
 
-// Takes the next event; false when none is ready. With force, a lone ESC or a cut-off sequence is
-// taken as it is (call once no bytes have arrived for a short while).
+// takes the next event, or returns false when none is ready. with force, a lone ESC or a
+// cut-off sequence is taken as it is (call once no bytes have arrived for a short while).
 export fn tui_input_next(in: TuiInput*, ev: TuiEvent*, force: bool) -> bool {
   tui_ev_clear(ev);
   while (in->len > 0 || in->in_paste) {
     if (in->in_paste) {
       var end: int64 = tui_find_paste_end(in->buf, in->len);
       if (end < 0) {
-        // Keep the last 5 bytes in case the end marker is split.
+        // keep the last 5 bytes in case the end marker is split.
         var keep: int64 = 5;
         if (force) { keep = 0; }
         var take: int64 = in->len - keep;
@@ -389,7 +451,7 @@ export fn tui_input_next(in: TuiInput*, ev: TuiEvent*, force: bool) -> bool {
           tui_input_drop(in, take);
         }
         if (!force) { return false; }
-        // Forced with no end marker: hand over what there is.
+        // forced with no end marker: hand over what there is.
         in->in_paste = false;
       } else {
         tui_out_bytes(in->paste, in->buf, end);
